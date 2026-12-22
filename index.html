@@ -1,12 +1,3183 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Survivor Wheels</title>
-  <script type="module" crossorigin src="/survivor-wheels-site/assets/index-DMKTJQlL.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>麻将消消乐</title>
+<meta name="description" content="把麻将做成三消：换牌凑出吃、碰、杠，功能牌炸一圈、扫整行、随机消。单人闯关，或 2–4 人同一台设备轮流对战。中文 / English。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="麻将消消乐 · Mahjong Match">
+<meta property="og:description" content="把麻将做成三消：换牌凑出吃、碰、杠，功能牌炸一圈、扫整行、随机消。单人闯关，或 2–4 人同一台设备轮流对战。中文 / English。">
+<meta property="og:url" content="https://harryliu93.github.io/survivor-wheels-site/">
+<meta property="og:image" content="https://harryliu93.github.io/survivor-wheels-site/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="麻将消消乐 is a mahjong match-3 puzzle game. Swap neighbouring tiles on an 8×8 board to line up a straight (吃), three of a kind (碰) or four of a kind (杠); power tiles blast, sweep a row or column, clear at random or act as a wildcard, and are earned by big plays. Solo levels with a score target, or 2–4 players passing one device. Traditional carved tiles on a green felt table, interface in Chinese or English, with spoken Chinese calls. Also known as mahjong match three, 麻将三消.">
+<meta name="theme-color" content="#093a2c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap">
+<style>
+:root {
+  /* 一张麻将桌：深绿台呢、木头边框、象牙牌配翠玉牌背，牌面是绿、朱、蓝三色漆加墨色，黄铜是唯一的点缀。
+     只做这一套深色（牌桌本身就是深的），不跟随浅色主题。
+     布局：竖屏 = 顶栏 / 计分牌 / 棋盘 / 功能牌，一屏放完不滚动；横屏和桌面 = 棋盘在左，右边一条侧栏（标题、计分、按钮、功能牌）。 */
+
+  /* 台呢与木框 */
+  --felt: #0f5c45;
+  --felt-deep: #093a2c;
+  --felt-well: #083c2d;
+  --wood: #6b4526;
+  --wood-light: #8f6238;
+  --wood-dark: #38220f;
+
+  /* 牌：象牙面、骨质侧边、翠玉背 */
+  --ivory: #f6efdc;
+  --ivory-hi: #fffaf0;
+  --ivory-shade: #d8cba6;
+  --jade: #22936a;
+  --jade-deep: #0c5239;
+  --gilt: #f3dfa4;          /* 能发动的功能牌：鎏金牌面 */
+  --pearl: #eef3f7;         /* 白板：珠白牌面 */
+  --lapis: #3c63b5;
+
+  /* 三色漆与墨 */
+  --green: #0d7a45;
+  --vermilion: #c3272b;
+  --vermilion-deep: #7d1517;
+  --blue: #1d3f8f;
+  --ink: #1b1a17;
+
+  /* 黄铜 */
+  --brass: #d9b25a;
+  --brass-hi: #f2d68c;
+  --brass-deep: #8a6620;
+
+  /* 纸与漆板 */
+  --paper: #f3ebd4;
+  --paper-shade: #e4d8b8;
+  --lacquer: rgba(4, 22, 16, .56);
+  --lacquer-solid: #14110c;
+  --hairline: rgba(217, 178, 90, .3);
+
+  --on-felt: #efe8d2;
+  --on-felt-dim: rgba(239, 232, 210, .7);
+  --warn: #ff9d8c;
+
+  --font-display: "Ma Shan Zheng", "STKaiti", "Kaiti SC", "KaiTi", "KaiTi_GB2312", "BiauKai", "DFKai-SB", "AR PL UKai CN", "Songti SC", "STSong", "SimSun", serif;
+  --font-body: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Zen Hei", system-ui, sans-serif;
+  --font-num: "DIN Alternate", "Avenir Next", "Helvetica Neue", "Segoe UI", "Roboto", var(--font-body);
+
+  /* 尺寸。--cw 由 game.js 的 layout() 按屏幕算；--rail、--pad-x、--side-w 它也会读，保持纯 px。 */
+  --cw: 43px;                         /* 一格的宽 */
+  --ch: calc(var(--cw) * 4 / 3);      /* 麻将牌 3:4 */
+  --rail: 7px;                        /* 木框的宽 */
+  --pad-x: 16px;                      /* 页面左右留白 */
+  --side-w: 0px;                      /* 侧栏的宽，竖屏没有侧栏 */
+  --board-w: calc(var(--cw) * 8 + var(--rail) * 2);
+  --board-h: calc(var(--ch) * 8 + var(--rail) * 2);
+
+  /* 节奏，game.js 会按“减少动态效果”改写 */
+  --swap: 170ms;
+  --clear: 300ms;
+  --fall: 330ms;
+
+  /* 细绒布纹理：一小块噪点，平铺 */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 -.14'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  background:
+    var(--grain),
+    radial-gradient(90% 70% at 50% 38%, var(--felt) 0%, var(--felt-deep) 100%),
+    var(--felt-deep);
+  color: var(--on-felt);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+#app {
+  --wide: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: max(340px, calc(var(--board-w) + var(--pad-x) * 2));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px var(--pad-x) 10px;
+  padding-left: max(var(--pad-x), env(safe-area-inset-left));
+  padding-right: max(var(--pad-x), env(safe-area-inset-right));
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+
+/* ---------- 顶栏 ---------- */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }   /* 屏幕比内容高时，四样东西当一个整体上下居中 */
+.brand {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 36px;
+  letter-spacing: .05em;
+  white-space: nowrap;
+  color: var(--brass);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .55), 0 2px 5px rgba(0, 0, 0, .3);
+}
+.bar-actions { display: flex; gap: 6px; }
+
+.btn {
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid rgba(239, 232, 210, .3);
+  background: rgba(0, 0, 0, .24);
+  color: var(--on-felt);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .12s, border-color .12s, transform .08s;
+}
+.btn:hover { background: rgba(0, 0, 0, .4); border-color: rgba(239, 232, 210, .5); }
+.btn:active { transform: translateY(1px); }
+.btn-primary { border-color: var(--brass); color: var(--brass-hi); }
+.btn-primary:hover { border-color: var(--brass-hi); }
+
+/* ---------- 计分牌 ---------- */
+.hud {
+  display: grid;
+  background: var(--lacquer);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 2px 6px rgba(0, 0, 0, .25);
+  font-variant-numeric: tabular-nums;
+}
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 700; }
+
+/* 单人：关卡 | 得分与进度 | 步数 */
+.hud-solo { grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch; }
+.stat { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 7px 14px 8px; }
+.stat + .stat { border-left: 1px solid rgba(239, 232, 210, .1); }
+.stat-label { font-size: 12px; line-height: 16px; color: var(--on-felt-dim); white-space: nowrap; }
+.stat-value { font-size: 22px; line-height: 26px; white-space: nowrap; }
+.stat-value small { font-family: var(--font-num); font-size: 13px; font-weight: 400; color: var(--on-felt-dim); margin-left: 5px; }
+.stat-level .stat-value { font-family: var(--font-display); font-size: 23px; letter-spacing: .04em; }
+.stat-moves { align-items: flex-end; text-align: right; }
+.stat-moves .stat-value { font-size: 24px; }
+.stat-moves .stat-value.low { color: var(--warn); }
+.meter { height: 5px; margin-top: 4px; border-radius: 3px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 1px 1px rgba(0, 0, 0, .5); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: linear-gradient(180deg, var(--brass-hi), var(--brass)); border-radius: 3px; transition: width .45s cubic-bezier(.2, .8, .3, 1); }
+.meter.full i { background: var(--ivory-hi); }
+
+.bump { animation: bump .32s cubic-bezier(.2, .9, .3, 1); }
+@keyframes bump {
+  0% { transform: translateY(0); color: var(--brass-hi); }
+  35% { transform: translateY(-3px); color: var(--brass-hi); }
+  100% { transform: translateY(0); }
+}
+.score-now, .seat-score { display: inline-block; }
+
+/* 对战：上面一行“轮到谁、第几圈”，下面一排座位；当前座位是一块黄铜牌 */
+.hud-vs { gap: 6px; padding: 7px 8px 8px; }
+.vs-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 4px; white-space: nowrap; }
+.vs-turn { font-size: 14px; line-height: 18px; color: var(--on-felt-dim); }
+.vs-turn b { font-family: var(--font-display); font-weight: 400; font-size: 19px; color: var(--brass-hi); margin-left: 4px; letter-spacing: .04em; }
+.vs-round { font-size: 12px; color: var(--on-felt-dim); }
+.seats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.seat {
+  min-width: 0;
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 7px 6px 6px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, .3);
+  color: var(--on-felt-dim);
+  transition: background .2s, color .2s, transform .2s;
+}
+.seat .mini { opacity: .62; transition: opacity .2s; }
+.seat-name { display: none; font-size: 14px; }
+.seat-score { margin-left: auto; font-size: 17px; line-height: 1; }
+.seat.is-turn {
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass));
+  color: #2a1d05;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 0 var(--brass-deep), 0 4px 10px rgba(0, 0, 0, .35);
+}
+.seat.is-turn .mini { opacity: 1; }
+/* 四个人、计分牌又窄的时候（矮屏手机上棋盘按高度缩，计分牌跟着变窄），四位数的分也得放得下 */
+.hud-vs { container-type: inline-size; }
+@container (max-width: 350px) {
+  .seats[data-n="4"] { gap: 4px; }
+  .seats[data-n="4"] .seat { gap: 3px; padding: 5px 5px 6px 4px; }
+  .seats[data-n="4"] .mini { width: 17px; height: 23px; padding: 1px; }
+  .seats[data-n="4"] .seat-score { font-size: 15px; }
+}
+@container (max-width: 300px) {
+  .seats[data-n="4"] .mini { display: none; }
+  .seats[data-n="4"] .seat-score { margin: 0 auto; }
+}
+
+/* ---------- 棋盘 ---------- */
+.table {
+  flex: none;
+  display: grid; place-items: center;
+  padding: var(--rail);
+}
+.board {
+  position: relative;
+  isolation: isolate;
+  width: calc(var(--cw) * 8);
+  height: calc(var(--ch) * 8);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* 木框：垫在棋盘底下的一整块木头，四周露出 --rail 那么宽 */
+.board::before {
+  content: "";
+  position: absolute; inset: calc(var(--rail) * -1);
+  z-index: -1;
+  border-radius: calc(var(--rail) + 3px);
+  background:
+    repeating-linear-gradient(91deg, transparent 0 9px, rgba(0, 0, 0, .07) 9px 10px, transparent 10px 23px, rgba(255, 225, 170, .05) 23px 24px),
+    linear-gradient(180deg, var(--wood-light) 0%, var(--wood) 22%, var(--wood) 70%, var(--wood-dark) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 225, 170, .38),
+    inset 0 0 0 1px rgba(0, 0, 0, .35),
+    0 1px 0 rgba(0, 0, 0, .6),
+    0 10px 22px rgba(0, 0, 0, .45);
+}
+.board:focus { outline: none; }
+.board:focus-visible::before { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+
+.tiles { position: absolute; inset: 0; z-index: 1; clip-path: inset(-4px -14px -14px -14px); }
+/* 框里的台呢：比外面暗一层，像陷下去的，牌背的翠色才跳得出来 */
+.board::after {
+  content: "";
+  position: absolute; inset: 0;
+  z-index: 0;
+  border-radius: 3px;
+  background: var(--grain), var(--felt-well);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(0, 0, 0, .55);
+  pointer-events: none;
+}
+.fx { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+
+.tile, .mini {
+  --tile-face: var(--ivory);
+  --tile-back: var(--jade);
+  --tile-back-deep: var(--jade-deep);
+}
+/* 功能牌靠“材质”认：能发动的是鎏金面、黄铜背，白板是珠白面、青金石背。不发光，免得跟选中混。 */
+.is-active { --tile-face: var(--gilt); --tile-back: var(--brass); --tile-back-deep: var(--brass-deep); }
+.is-wild { --tile-face: var(--pearl); --tile-back: var(--lapis); --tile-back-deep: var(--blue); }
+
+.tile {
+  position: absolute; left: 0; top: 0;
+  width: var(--cw); height: var(--ch);
+  transform: translate(calc(var(--x) * var(--cw)), calc(var(--y) * var(--ch)));
+  transition: transform var(--swap) cubic-bezier(.2, .8, .3, 1);
+  cursor: pointer;
+  /* 抬起的高度；最上面一行不抬，免得顶到木框外面 */
+  --lift: calc(min(var(--y), 1) * var(--ch) * -.07);
+}
+.tile.falling { transition: transform var(--fall) cubic-bezier(.4, 0, .5, 1.16); }
+.tile.instant { transition: none; }
+
+.tile-body {
+  position: absolute;
+  left: 4.5%; right: 4.5%; top: 2.5%; bottom: 11%;
+  border-radius: calc(var(--cw) * .13);
+  background: var(--tile-face);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .85),
+    inset 0 calc(var(--cw) * -.035) calc(var(--cw) * .05) rgba(150, 125, 70, .26),
+    0 calc(var(--cw) * .035) 0 var(--ivory-shade),
+    0 calc(var(--cw) * .1) 0 var(--tile-back),
+    0 calc(var(--cw) * .125) 0 var(--tile-back-deep),
+    0 calc(var(--cw) * .17) calc(var(--cw) * .05) rgba(0, 0, 0, .6);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.tile-face { position: absolute; inset: 5% 6%; display: grid; place-items: center; }
+.tile-face svg { display: block; width: 100%; height: 100%; }
+
+/* 功能牌面上再嵌一圈细线，像描金的边 */
+.tile.is-active .tile-body::after,
+.tile.is-wild .tile-body::after {
+  content: "";
+  position: absolute; inset: calc(var(--cw) * .04);
+  border: max(1px, calc(var(--cw) * .022)) solid var(--tile-back-deep);
+  border-radius: calc(var(--cw) * .09);
+  opacity: .55;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover .tile-body { transform: translateY(calc(var(--lift) * .3)); }
+}
+
+/* 选中：整张牌抬起来，外面套一圈亮黄铜 */
+.tile.sel { z-index: 5; }
+.tile.sel .tile-body {
+  transform: translateY(var(--lift)) scale(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .85),
+    0 0 0 calc(var(--cw) * .065) var(--brass-hi),
+    0 0 0 calc(var(--cw) * .09) rgba(60, 40, 5, .85),
+    0 calc(var(--cw) * .1) 0 calc(var(--cw) * .065) var(--tile-back-deep),
+    0 calc(var(--cw) * .34) calc(var(--cw) * .22) rgba(0, 0, 0, .6);
+}
+
+/* 提示：一圈会呼吸的线，牌轻轻点头。有动静的才是提示。 */
+.tile.hint { z-index: 4; }
+.tile.hint .tile-body { animation: hint-bob 1s ease-in-out infinite; }
+.tile.hint::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: -2%; bottom: 6%;
+  border: max(2px, calc(var(--cw) * .06)) solid var(--ivory-hi);
+  border-radius: calc(var(--cw) * .18);
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .55), inset 0 0 0 1.5px rgba(0, 0, 0, .55);
+  pointer-events: none;
+  animation: hint-ring 1s ease-in-out infinite;
+}
+@keyframes hint-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(var(--lift)); }
+}
+@keyframes hint-ring {
+  0%, 100% { opacity: .25; transform: scale(.94); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+/* 键盘光标：四个角标，只在键盘聚焦时出现 */
+.board:focus-visible .tile.cursor { z-index: 6; }
+.board:focus-visible .tile.cursor::before {
+  content: "";
+  position: absolute;
+  left: -3%; right: -3%; top: -3.5%; bottom: 4.5%;
+  --k: var(--ivory-hi);
+  --t: max(2.5px, calc(var(--cw) * .07));
+  --l: 32%;
+  background:
+    linear-gradient(var(--k), var(--k)) left top / var(--l) var(--t),
+    linear-gradient(var(--k), var(--k)) left top / var(--t) var(--l),
+    linear-gradient(var(--k), var(--k)) right top / var(--l) var(--t),
+    linear-gradient(var(--k), var(--k)) right top / var(--t) var(--l),
+    linear-gradient(var(--k), var(--k)) left bottom / var(--l) var(--t),
+    linear-gradient(var(--k), var(--k)) left bottom / var(--t) var(--l),
+    linear-gradient(var(--k), var(--k)) right bottom / var(--l) var(--t),
+    linear-gradient(var(--k), var(--k)) right bottom / var(--t) var(--l);
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1.5px rgba(0, 0, 0, .9));
+  pointer-events: none;
+  z-index: 2;
+}
+
+.tile.nope .tile-body { animation: nope .28s ease; }
+@keyframes nope {
+  20% { transform: translateX(-7%) rotate(-2deg); }
+  60% { transform: translateX(6%) rotate(2deg); }
+}
+
+/* 消掉：先亮一下、鼓一下，再缩没 */
+.tile.clearing { z-index: 4; }
+.tile.clearing .tile-body { animation: clear var(--clear) cubic-bezier(.5, 0, .8, .4) forwards; }
+@keyframes clear {
+  0% { transform: scale(1); filter: brightness(1); opacity: 1; }
+  28% { transform: scale(1.1); filter: brightness(1.35) saturate(1.2); opacity: 1; }
+  100% { transform: scale(.35); filter: brightness(1.6); opacity: 0; }
+}
+
+.tile.appear .tile-body { animation: appear var(--swap) ease-out; }
+@keyframes appear { from { opacity: 0; transform: scale(.6); } }
+
+/* 发牌：从上面落到位，轻轻一顿 */
+.tile.deal .tile-body { animation: deal .3s cubic-bezier(.2, .85, .3, 1.2) backwards; animation-delay: var(--deal-delay, 0ms); }
+@keyframes deal {
+  0% { opacity: 0; transform: translateY(-38%) scale(.94); }
+  55% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---------- 吃、碰、杠 ---------- */
+.pop {
+  position: absolute;
+  z-index: 10;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+/* 一方印：吃是绿印、碰是蓝印、杠是朱印镶黄铜，跟牌面的三色漆对应 */
+.pop.seal {
+  --seal: var(--vermilion);
+  --seal-deep: var(--vermilion-deep);
+  --tilt: -5deg;
+  --s: calc(var(--cw) * 1.22);
+  width: var(--s); height: var(--s);
+  display: grid; place-items: center;
+  font-family: var(--font-display);
+  font-size: calc(var(--s) * .76);
+  line-height: 1;
+  color: var(--ivory-hi);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .3);
+  background: var(--seal);
+  border-radius: 15%;
+  box-shadow:
+    inset 0 0 0 calc(var(--s) * .045) var(--seal),
+    inset 0 0 0 calc(var(--s) * .075) rgba(255, 250, 240, .9),
+    0 0 0 calc(var(--s) * .03) var(--seal-deep),
+    0 calc(var(--s) * .07) calc(var(--s) * .16) rgba(0, 0, 0, .55);
+  animation: stamp .82s linear forwards;
+}
+.pop.chow { --seal: var(--green); --seal-deep: #064a29; }
+.pop.pong { --seal: var(--blue); --seal-deep: #10255c; }
+.pop.kong {
+  --s: calc(var(--cw) * 1.8);
+  z-index: 11;
+  box-shadow:
+    inset 0 0 0 calc(var(--s) * .045) var(--seal),
+    inset 0 0 0 calc(var(--s) * .075) var(--brass-hi),
+    0 0 0 calc(var(--s) * .035) var(--brass),
+    0 0 0 calc(var(--s) * .05) var(--brass-deep),
+    0 calc(var(--s) * .08) calc(var(--s) * .2) rgba(0, 0, 0, .6);
+  animation-duration: .95s;
+}
+@keyframes stamp {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--tilt)) scale(2); animation-timing-function: cubic-bezier(.6, 0, .9, .4); }
+  15% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--tilt)) scale(.9); animation-timing-function: ease-out; }
+  24% { transform: translate(-50%, -50%) rotate(var(--tilt)) scale(1.05); }
+  32% { transform: translate(-50%, -50%) rotate(var(--tilt)) scale(1); }
+  70% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--tilt)) scale(1); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translate(-50%, -62%) rotate(var(--tilt)) scale(1.04); }
+}
+/* 印落下的那一下，往外荡一圈 */
+.pop.seal::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--ivory-hi);
+  opacity: 0;
+  animation: ripple .45s ease-out .12s;
+}
+.pop.kong::after { border-color: var(--brass-hi); border-width: 3px; }
+@keyframes ripple {
+  0% { opacity: .9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.75); }
+}
+
+/* 得分：一粒漆黑的筹码，压在哪张牌上都看得清 */
+.pop.pts {
+  padding: .14em .52em .16em;
+  border-radius: 999px;
+  background: var(--lacquer-solid);
+  border: 1px solid var(--brass);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .5);
+  color: var(--brass-hi);
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: max(15px, calc(var(--cw) * .42));
+  line-height: 1.15;
+  z-index: 12;
+  animation: rise .95s ease-out forwards;
+}
+.pop.pts.big { font-size: max(18px, calc(var(--cw) * .54)); border-width: 2px; }
+@keyframes rise {
+  0% { opacity: 0; transform: translate(-50%, -10%) scale(.6); }
+  16% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+  28% { transform: translate(-50%, -50%) scale(1); }
+  72% { opacity: 1; transform: translate(-50%, -90%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -130%) scale(1); }
+}
+
+/* 连锁：钉在上边木框正中的一块小牌子，不挡牌 */
+.chain-tag {
+  position: absolute; left: 50%; top: calc(var(--rail) * -.5);
+  z-index: 13;
+  transform: translate(-50%, -50%);
+  padding: .08em .7em .12em;
+  border-radius: 6px;
+  background: var(--lacquer-solid);
+  border: 1px solid var(--brass);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .5);
+  color: var(--brass-hi);
+  font-family: var(--font-display);
+  font-size: max(17px, calc(var(--cw) * .44));
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: tag .95s ease-out forwards;
+}
+.chain-tag b { font-family: var(--font-num); font-weight: 700; margin-left: .3em; color: var(--ivory-hi); }
+.chain-tag.hot { color: var(--ivory-hi); background: var(--vermilion-deep); border-color: var(--brass-hi); }
+@keyframes tag {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+  14% { opacity: 1; transform: translate(-50%, -50%) scale(.96); }
+  24% { transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* ---------- 功能牌的效果 ---------- */
+.beam { position: absolute; z-index: 8; border-radius: calc(var(--cw) * .2); animation: beam .44s ease-out forwards; }
+.beam.row { left: 0; right: 0; height: var(--ch); --dir: 90deg; }
+.beam.col { top: 0; bottom: 0; width: var(--cw); --dir: 180deg; animation-name: beam-col; }
+.beam { background: linear-gradient(var(--dir), transparent, var(--tint) 16%, var(--ivory-hi) 50%, var(--tint) 84%, transparent); }
+.beam.gold { --tint: rgba(242, 214, 140, .95); }      /* 杠 */
+.beam.ink { --tint: rgba(255, 250, 240, .8); }         /* 東、西横扫，南、北竖扫 */
+@keyframes beam {
+  0% { opacity: 0; transform: scale(.15, .6); }
+  28% { opacity: 1; transform: scale(1, 1); }
+  100% { opacity: 0; transform: scale(1, .5); }
+}
+@keyframes beam-col {
+  0% { opacity: 0; transform: scale(.6, .15); }
+  28% { opacity: 1; transform: scale(1, 1); }
+  100% { opacity: 0; transform: scale(.5, 1); }
+}
+/* 紅中：朱红的一圈炸开 */
+.bomb {
+  position: absolute;
+  width: calc(var(--cw) * 3); height: calc(var(--ch) * 3);
+  transform: translate(-50%, -50%);
+  border-radius: 24%;
+  background: radial-gradient(closest-side, rgba(255, 250, 240, .95) 0%, rgba(215, 60, 55, .82) 52%, rgba(215, 60, 55, 0) 100%);
+  box-shadow: inset 0 0 0 max(2px, calc(var(--cw) * .06)) rgba(255, 250, 240, .75);
+  animation: bomb .46s ease-out both;
+  z-index: 8;
+}
+/* 發財：随机点中的每一张上，一小团翠绿 */
+.bomb.spark {
+  width: calc(var(--cw) * 1.25); height: calc(var(--ch) * 1.25);
+  background: radial-gradient(closest-side, rgba(255, 250, 240, .95) 0%, rgba(34, 147, 106, .85) 55%, rgba(34, 147, 106, 0) 100%);
+}
+/* 奖励的功能牌：落下的那一格一圈金光，牌自己弹出来 */
+.reward-ring {
+  position: absolute;
+  width: calc(var(--cw) * 1.9); height: calc(var(--cw) * 1.9);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: max(2px, calc(var(--cw) * .07)) solid var(--brass-hi);
+  box-shadow: 0 0 calc(var(--cw) * .5) var(--brass);
+  animation: reward-ring .62s ease-out both;
+  z-index: 9;
+}
+@keyframes reward-ring {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); }
+}
+.tile.reward { z-index: 6; }
+.tile.reward .tile-body { animation: reward-in .34s cubic-bezier(.2, .9, .3, 1.5) backwards; }
+@keyframes reward-in { from { opacity: 0; transform: scale(.3) rotate(-14deg); } }
+@keyframes bomb {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.25); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.08); }
+}
+
+/* ---------- 对战换人：横贯棋盘的一条漆板 ---------- */
+.turn-banner {
+  position: absolute; left: calc(var(--rail) * -1); right: calc(var(--rail) * -1); top: 50%;
+  z-index: 14;
+  display: flex; align-items: center; justify-content: center; gap: .5em;
+  padding: calc(var(--cw) * .2) 0;
+  background: rgba(16, 13, 8, .93);
+  border-top: 1px solid var(--brass);
+  border-bottom: 1px solid var(--brass);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .5);
+  color: var(--ivory-hi);
+  font-family: var(--font-display);
+  font-size: max(24px, calc(var(--cw) * .7));
+  line-height: 1.2;
+  letter-spacing: .06em;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+  animation: banner 1.25s ease forwards;
+}
+.turn-banner b { font-weight: 400; color: var(--brass-hi); }
+.turn-banner .mini { width: calc(var(--cw) * .78); height: calc(var(--cw) * 1.04); border-radius: calc(var(--cw) * .1); padding: calc(var(--cw) * .04); }
+@keyframes banner {
+  0% { opacity: 0; transform: translateY(-50%) scaleY(.2); }
+  12% { opacity: 1; transform: translateY(-50%) scaleY(1); }
+  76% { opacity: 1; transform: translateY(-50%) scaleY(1); }
+  100% { opacity: 0; transform: translateY(-50%) scaleY(1); }
+}
+
+/* ---------- 功能牌说明（底下一行），提示的话也落在这儿 ---------- */
+.legend { position: relative; margin-bottom: auto; padding: 2px 0 0; }
+.legend-title, .keys { display: none; }
+.legend-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: 1fr 1fr 1fr 1.25fr 1.25fr;
+  font-size: 12px; line-height: 16px; color: var(--on-felt-dim);
+  transition: opacity .2s;
+}
+.legend-list li { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; }
+.legend-list li + li { border-left: 1px solid rgba(239, 232, 210, .1); }
+.legend-tiles { display: flex; gap: 3px; }
+.legend-text b { display: none; color: var(--on-felt); font-weight: 600; }
+.legend.has-toast .legend-list { opacity: .08; }
+
+.mini {
+  display: inline-block; flex: none;
+  width: 21px; height: 28px;
+  padding: 1.5px;
+  border-radius: 4px;
+  background: var(--tile-face);
+  box-shadow: 0 1px 0 var(--ivory-shade), 0 3px 0 var(--tile-back), 0 4px 3px rgba(0, 0, 0, .35);
+  margin-bottom: 3px;
+  vertical-align: middle;
+}
+.mini svg { display: block; width: 100%; height: 100%; }
+
+.toast {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -30%);
+  max-width: 100%;
+  padding: 7px 16px 8px;
+  border-radius: 8px;
+  background: var(--lacquer-solid);
+  border: 1px solid var(--brass);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .4);
+  color: var(--ivory-hi);
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s, transform .18s;
+  z-index: 20;
+}
+.toast.show { opacity: 1; transform: translate(-50%, -50%); }
+
+/* ---------- 弹窗：一张裱在木框里的记分纸 ---------- */
+dialog.sheet {
+  width: min(480px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
+  box-shadow:
+    0 0 0 1px var(--wood-dark),
+    0 0 0 6px var(--wood),
+    0 0 0 7px var(--wood-dark),
+    0 24px 60px rgba(0, 0, 0, .6);
+  overflow: hidden;
+}
+dialog.sheet[open] { display: flex; flex-direction: column; animation: sheet-in .24s cubic-bezier(.2, .85, .3, 1.1); }
+dialog.sheet::backdrop { background: rgba(3, 20, 14, .76); }
+dialog.sheet[open]::backdrop { animation: fade-in .2s ease-out; }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@keyframes fade-in { from { opacity: 0; } }
+/* 朱丝栏：纸上一圈朱红细框 */
+dialog.sheet::before {
+  content: "";
+  position: absolute; inset: 5px;
+  border: 1px solid rgba(195, 39, 43, .5);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 3px rgba(195, 39, 43, .22);
+  pointer-events: none;
+}
+
+.sheet-head {
+  flex: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 18px 16px 8px 24px;
+}
+.sheet h2 {
+  margin: 0;
+  font-family: var(--font-display); font-weight: 400;
+  font-size: 34px; line-height: 1.1; letter-spacing: .06em;
+  color: var(--vermilion);
+  text-wrap: balance;
+}
+.sheet-head form { margin: 0; }
+.sheet-x {
+  display: grid; place-items: center;
+  width: 40px; height: 40px;
+  padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: rgba(27, 26, 23, .6);
+  cursor: pointer;
+}
+.sheet-x:hover { background: rgba(27, 26, 23, .08); color: var(--ink); }
+.sheet-x svg { display: block; width: 18px; height: 18px; }
+
+.sheet-body {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 24px 14px;
+  /* 上下还有内容时，边上压一道淡影 */
+  background:
+    linear-gradient(var(--paper) 40%, rgba(243, 235, 212, 0)) top / 100% 22px no-repeat local,
+    linear-gradient(rgba(243, 235, 212, 0), var(--paper) 60%) bottom / 100% 22px no-repeat local,
+    linear-gradient(rgba(80, 55, 20, .2), rgba(80, 55, 20, 0)) top / 100% 9px no-repeat scroll,
+    linear-gradient(rgba(80, 55, 20, 0), rgba(80, 55, 20, .2)) bottom / 100% 9px no-repeat scroll;
+}
+.sheet-body:focus-visible { outline-offset: -3px; }
+.sheet h3 {
+  display: flex; align-items: center; gap: 10px;
+  margin: 20px 0 8px;
+  font-family: var(--font-display); font-weight: 400;
+  font-size: 21px; line-height: 1.2; letter-spacing: .08em;
+  color: var(--jade-deep);
+}
+.sheet h3::after { content: ""; flex: 1; height: 1px; background: rgba(27, 26, 23, .16); }
+.sheet p { margin: 0 0 8px; }
+.sheet .lead { font-size: 15px; }
+.sheet .note { font-size: 13.5px; color: rgba(27, 26, 23, .72); }
+.sheet strong { font-weight: 700; }
+
+.sheet-actions {
+  flex: none;
+  display: flex; justify-content: flex-end; gap: 8px;
+  margin: 0;
+  padding: 12px 24px 18px;
+  border-top: 1px solid rgba(27, 26, 23, .12);
+}
+/* 纸上的按钮做成一张小牌：有厚度，按得下去 */
+.sheet .btn {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 15px;
+  color: var(--ink);
+  border: 1px solid rgba(27, 26, 23, .28);
+  background: var(--ivory-hi);
+  box-shadow: 0 2px 0 rgba(27, 26, 23, .22);
+}
+.sheet .btn:hover { background: #fff; border-color: rgba(27, 26, 23, .45); }
+.sheet .btn:active { transform: translateY(2px); box-shadow: 0 0 0 rgba(27, 26, 23, .22); }
+.sheet .btn-primary { background: var(--jade); border-color: var(--jade-deep); color: #fff; font-weight: 600; box-shadow: 0 3px 0 var(--jade-deep); }
+.sheet .btn-primary:hover { background: #1c855f; border-color: var(--jade-deep); }
+.sheet .btn-primary:active { transform: translateY(3px); box-shadow: 0 0 0 var(--jade-deep); }
+.sheet :focus-visible { outline-color: var(--ink); }
+.sheet .mini { box-shadow: 0 1px 0 var(--ivory-shade), 0 3px 0 var(--tile-back), 0 0 0 1px rgba(27, 26, 23, .16), 0 4px 3px rgba(27, 26, 23, .2); }
+
+/* 玩法里的条目：左边摆牌，右边说话 */
+.rules { margin: 8px 0 12px; display: grid; gap: 10px; }
+.rules > div { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 12px; align-items: center; }
+.rules dt { display: flex; gap: 3px; }
+.rules dd { margin: 0; }
+.rules dd b { margin-right: .6em; }
+/* 吃碰杠三条：左边一方印，右边上面摆牌和分数、下面一句话 */
+.melds > div {
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-areas: "chip tiles pts" "chip text text";
+  gap: 6px 12px;
+  padding: 10px 12px 10px 10px;
+  border-radius: 8px;
+  background: rgba(255, 250, 240, .7);
+  box-shadow: inset 0 0 0 1px rgba(27, 26, 23, .1);
+}
+.melds dt { grid-area: tiles; }
+.melds dd { display: contents; }
+.melds .chip { grid-area: chip; align-self: start; margin-top: 1px; }
+.melds .meld-text { grid-area: text; }
+.melds .meld-text b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* 名字印上已经有了，这个留给读屏 */
+/* 英文界面：给汉字留的宽字距收一收 */
+:root:lang(en) .result-kicker { letter-spacing: .1em; }
+/* 英文界面：印上还是汉字，旁边得把英文叫法写出来 */
+:root:lang(en) .melds .meld-text b { position: static; display: block; width: auto; height: auto; overflow: visible; clip-path: none; font-weight: 700; }
+.melds .pts { grid-area: pts; font-size: 17px; }
+.pts { font-family: var(--font-num); font-weight: 700; color: var(--vermilion); white-space: nowrap; }
+/* 跟棋盘上盖的印一个颜色 */
+.chip {
+  display: grid; place-items: center;
+  width: 36px; height: 36px;
+  border-radius: 6px;
+  background: var(--seal, var(--vermilion));
+  box-shadow: inset 0 0 0 2px var(--seal, var(--vermilion)), inset 0 0 0 3px rgba(255, 250, 240, .85);
+  color: var(--ivory-hi);
+  font-family: var(--font-display); font-size: 24px; line-height: 1;
+  transform: rotate(-4deg);
+}
+.chip.chow { --seal: var(--green); }
+.chip.pong { --seal: var(--blue); }
+.chip.kong { box-shadow: inset 0 0 0 2px var(--vermilion), inset 0 0 0 3px var(--brass-hi); }
+
+/* 菜单 */
+.menu-block { padding: 2px 0 14px; }
+.menu-block > .btn { margin-top: 4px; }
+.seg { border: 0; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: 5em minmax(0, 1fr); align-items: center; }
+.seg legend { float: left; width: 5em; padding: 0; font-size: 14px; line-height: 40px; color: rgba(27, 26, 23, .72); }
+.seg-track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px; border-radius: 9px; background: var(--paper-shade); box-shadow: inset 0 1px 2px rgba(27, 26, 23, .22); }
+.seg label { position: relative; cursor: pointer; }
+.seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.seg label span { display: block; text-align: center; line-height: 34px; border-radius: 6px; color: rgba(27, 26, 23, .75); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.seg input:checked + span { background: var(--ivory-hi); color: var(--ink); font-weight: 700; box-shadow: 0 2px 0 var(--jade), 0 0 0 1px rgba(27, 26, 23, .14); transform: translateY(-1px); }
+.seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 42px; cursor: pointer; }
+.check + .check { border-top: 1px dashed rgba(27, 26, 23, .16); }
+.check input {
+  appearance: none; -webkit-appearance: none;
+  flex: none; width: 22px; height: 22px; margin: 0;
+  border-radius: 5px;
+  border: 1.5px solid rgba(27, 26, 23, .5);
+  background: var(--ivory-hi);
+  display: grid; place-items: center;
+  cursor: pointer;
+}
+.check input::after { content: ""; width: 11px; height: 6px; border-left: 2.5px solid var(--ivory-hi); border-bottom: 2.5px solid var(--ivory-hi); transform: translateY(-1.5px) rotate(-45deg) scale(0); transition: transform .12s; }
+.check input:checked { background: var(--vermilion); border-color: var(--vermilion-deep); }
+.check input:checked::after { transform: translateY(-1.5px) rotate(-45deg) scale(1); }
+
+/* 结算 */
+.sheet-result { text-align: center; }
+.sheet-result .sheet-head { display: block; padding: 26px 24px 4px; }
+.result-kicker { color: var(--jade-deep); letter-spacing: .3em; text-indent: .3em; font-size: 13px; margin: 0 0 6px; }
+.sheet-result h2 { font-size: 52px; letter-spacing: .1em; text-indent: .1em; }
+.sheet-result[open] h2 { animation: title-in .42s cubic-bezier(.2, .9, .3, 1.15) .08s backwards; }
+@keyframes title-in { from { opacity: 0; transform: scale(1.5); } }
+.sheet-result[data-tone="lose"] h2 { color: var(--ink); font-size: 40px; }
+.sheet-result .sheet-body { padding-top: 10px; background: none; }
+.sheet-result .sheet-actions { justify-content: center; border-top: 0; padding-top: 4px; padding-bottom: 24px; }
+.sheet-result .sheet-actions .btn { min-width: 160px; min-height: 44px; font-size: 16px; }
+.tally { margin: 8px auto 12px; padding: 0; list-style: none; max-width: 300px; text-align: left; }
+.tally li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 2px; border-bottom: 1px dashed rgba(27, 26, 23, .24); }
+.tally li > :last-child { margin-left: auto; font-family: var(--font-num); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 17px; }
+.tally li.total { border-bottom: 0; border-top: 2px solid var(--ink); margin-top: -1px; font-weight: 700; font-size: 17px; }
+.tally li.total > :last-child { font-size: 24px; }
+.tally li.win { color: var(--vermilion); font-weight: 700; }
+.tally .won {
+  display: inline-grid; place-items: center;
+  width: 24px; height: 24px; border-radius: 5px;
+  background: var(--vermilion); color: var(--ivory-hi);
+  font-family: var(--font-display); font-weight: 400; font-size: 17px; line-height: 1;
+  transform: rotate(-5deg);
+}
+
+/* ---------- 小屏手机 ---------- */
+@media (max-width: 379px) {
+  .brand { font-size: 25px; }
+  .btn { padding: 0 11px; }
+  .seat { gap: 4px; padding: 5px 6px 6px 5px; }
+  .seat-score { font-size: 16px; }
+  .seats[data-n="4"] .mini { width: 18px; height: 24px; padding: 1px; }
+  .stat { padding-left: 11px; padding-right: 11px; }
+}
+@media (max-width: 339px) {
+  :root { --pad-x: 12px; }
+  .brand { font-size: 22px; letter-spacing: 0; }
+  .btn { padding: 0 8px; font-size: 13px; }
+  .bar-actions { gap: 4px; }
+  .seats[data-n="4"] .mini { display: none; }
+}
+/* 手机竖屏够高时，字放大一点 */
+@media (orientation: portrait) and (min-height: 780px) {
+  #app { gap: 10px; }
+  .brand { font-size: 31px; line-height: 40px; }
+  .stat { padding-top: 9px; padding-bottom: 10px; }
+  .stat-value { font-size: 24px; line-height: 28px; }
+  .legend-list { font-size: 13px; }
+}
+
+/* 平板竖屏：棋盘大了，周围的字和木框跟着大一号 */
+@media (orientation: portrait) and (min-width: 600px) {
+  :root { --rail: 11px; --pad-x: 24px; }
+  #app { gap: 14px; }
+  .brand { font-size: 40px; line-height: 48px; }
+  .btn { min-height: 42px; padding: 0 18px; font-size: 16px; }
+  .stat { padding: 12px 20px 13px; }
+  .stat-label { font-size: 14px; line-height: 18px; }
+  .stat-value { font-size: 28px; line-height: 34px; }
+  .stat-level .stat-value { font-size: 30px; }
+  .stat-moves .stat-value { font-size: 30px; }
+  .meter { height: 7px; margin-top: 6px; }
+  .hud-vs { padding: 10px 12px 12px; gap: 8px; }
+  .vs-turn { font-size: 16px; } .vs-turn b { font-size: 24px; } .vs-round { font-size: 14px; }
+  .seat { padding: 8px 14px 9px 10px; gap: 10px; }
+  .seat-name { display: inline; font-size: 16px; }
+  .seat-score { font-size: 22px; }
+  .legend-list { font-size: 15px; line-height: 20px; }
+  .legend .mini, .hud-vs .mini { width: 27px; height: 36px; padding: 2px; border-radius: 5px; }
+  .toast { font-size: 16px; padding: 9px 20px 10px; }
+}
+
+/* ---------- 横屏和桌面：棋盘在左，侧栏在右，两样一样高，整组居中 ---------- */
+@media (orientation: landscape) and (min-width: 560px) {
+  :root { --rail: 9px; --pad-x: 16px; --side-w: 230px; }
+  #app {
+    --wide: 1;
+    flex: none;
+    width: auto; max-width: none;
+    margin: auto;
+    display: grid;
+    grid-template-columns: var(--board-w) var(--side-w);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: "table brand" "table hud" "table actions" "table legend";
+    column-gap: 22px; row-gap: 12px;
+    padding: 12px var(--pad-x);
+  }
+  .bar { display: contents; }
+  .brand { grid-area: brand; font-size: 34px; line-height: 40px; }
+  .bar-actions { grid-area: actions; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .btn { min-height: 38px; }
+  .table { grid-area: table; align-self: center; }
+
+  .hud { grid-area: hud; }
+  .hud-solo { grid-template-columns: 1fr auto; grid-template-areas: "level moves" "score score"; }
+  .stat-level { grid-area: level; }
+  .stat-score { grid-area: score; border-left: 0 !important; border-top: 1px solid rgba(239, 232, 210, .1); padding-top: 9px; padding-bottom: 12px; }
+  .stat-moves { grid-area: moves; border-left: 0 !important; }
+  .stat-level .stat-value { font-size: 26px; line-height: 30px; }
+  .stat-score .stat-value { font-size: 30px; line-height: 34px; }
+  .meter { height: 6px; margin-top: 7px; }
+
+  .hud-vs { padding: 10px; gap: 8px; }
+  .vs-meta { padding: 0 2px 2px; }
+  .seats { grid-auto-flow: row; }
+  .seat { padding: 7px 12px 8px 9px; gap: 10px; }
+  .seat-name { display: inline; }
+  .seat-score { font-size: 20px; }
+  .seat.is-turn { transform: none; }
+
+  .legend { grid-area: legend; margin-bottom: 0; display: flex; flex-direction: column; min-height: 40px; }
+  .legend-title {
+    display: flex; align-items: center; gap: 10px;
+    margin: 4px 0 8px;
+    font-family: var(--font-display); font-weight: 400; font-size: 19px; line-height: 1.2; letter-spacing: .1em;
+    color: var(--on-felt-dim);
+  }
+  .legend-title::after { content: ""; flex: 1; height: 1px; background: rgba(239, 232, 210, .16); }
+  .legend-list { grid-template-columns: 1fr; gap: 7px; font-size: 13px; line-height: 18px; }
+  .legend-list li { flex-direction: row; align-items: center; gap: 10px; }
+  .legend-list li + li { border-left: 0; }
+  .legend-tiles { width: 45px; }
+  .legend-text b { display: inline; margin-right: .6em; }
+  .toast { top: 22px; }
+  .app-tight .legend-title, .app-tight .legend-list { display: none; }
+  .app-tight .toast { top: 50%; }
+  /* 手机横过来：侧栏矮，四个座位排成两排 */
+  .app-tight .seats { grid-template-columns: 1fr 1fr; }
+  .app-tight .seat { padding: 5px 9px 6px 7px; gap: 6px; }
+  .app-tight .seat-name { display: none; }
+  .app-tight .seat-score { font-size: 17px; }
+  .app-tight .hud-vs { padding: 8px; gap: 6px; }
+}
+@media (orientation: landscape) and (min-width: 560px) and (hover: hover) and (pointer: fine) {
+  .keys { display: block; margin: auto 0 0; padding-top: 10px; font-size: 12px; line-height: 18px; color: rgba(239, 232, 210, .62); }
+  .keys kbd { font: inherit; color: var(--on-felt-dim); padding: 0 5px; border: 1px solid rgba(239, 232, 210, .25); border-radius: 4px; }
+  .app-tight .keys { display: none; }
+}
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 640px) {
+  :root { --rail: 12px; --pad-x: 24px; --side-w: 300px; }
+  #app { column-gap: 30px; row-gap: 16px; padding-top: 20px; padding-bottom: 20px; }
+  .brand { font-size: 46px; line-height: 54px; }
+  .btn { min-height: 42px; font-size: 15px; }
+  .stat { padding: 11px 18px 12px; }
+  .legend-list { gap: 10px; font-size: 14px; line-height: 20px; }
+  .legend-tiles { width: 55px; }
+  .legend .mini { width: 26px; height: 35px; padding: 2px; border-radius: 5px; }
+  .hud-vs .mini { width: 26px; height: 35px; padding: 2px; border-radius: 5px; }
+  .seat-name { font-size: 16px; }
+}
+/* 大屏：棋盘大了，侧栏跟着宽一号、字大一号 */
+@media (orientation: landscape) and (min-width: 1500px) and (min-height: 900px) {
+  :root { --rail: 14px; --pad-x: 32px; --side-w: 380px; }
+  #app { column-gap: 40px; row-gap: 20px; padding-top: 28px; padding-bottom: 28px; }
+  .brand { font-size: 58px; line-height: 68px; }
+  .btn { min-height: 48px; font-size: 17px; }
+  .stat { padding: 14px 22px 16px; }
+  .stat-label { font-size: 14px; line-height: 20px; }
+  .stat-level .stat-value { font-size: 34px; line-height: 40px; }
+  .stat-moves .stat-value { font-size: 34px; line-height: 40px; }
+  .stat-score .stat-value { font-size: 40px; line-height: 46px; }
+  .stat-value small { font-size: 16px; }
+  .meter { height: 8px; border-radius: 4px; }
+  .hud-vs { padding: 14px; gap: 10px; }
+  .vs-turn { font-size: 16px; } .vs-turn b { font-size: 26px; } .vs-round { font-size: 14px; }
+  .seat { padding: 10px 16px 11px 12px; gap: 12px; }
+  .seat-name { font-size: 18px; }
+  .seat-score { font-size: 26px; }
+  .legend-title { font-size: 23px; margin-bottom: 12px; }
+  .legend-list { gap: 13px; font-size: 16px; line-height: 22px; }
+  .legend-tiles { width: 68px; }
+  .legend .mini, .hud-vs .mini { width: 32px; height: 43px; padding: 2.5px; border-radius: 6px; }
+  .keys { font-size: 13px; }
+  .toast { font-size: 16px; padding: 9px 20px 10px; }
+}
+
+/* ---------- 减少动态效果：不位移、不弹跳，只留淡入淡出 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .tile.hint .tile-body { animation: none; }
+  .tile.hint::after { animation: hint-fade 1.4s ease-in-out infinite; }
+  .tile.deal .tile-body, .tile.nope .tile-body { animation: none; }
+  .tile.clearing .tile-body { animation-name: fade-out; }
+  .pop.seal, .pop.pts, .chain-tag, .turn-banner { animation-name: show-hide; }
+  .pop.seal { transform: translate(-50%, -50%) rotate(var(--tilt)); }
+  .pop.seal::after, .tile.reward .tile-body { animation: none; }
+  .beam, .bomb, .reward-ring { animation-name: flash; }
+  .bump { animation: none; }
+  .meter i, .seat, .btn, .tile-body { transition: none; }
+  dialog.sheet[open], dialog.sheet[open]::backdrop, .sheet-result[open] h2 { animation: none; }
+}
+@keyframes hint-fade { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes show-hide { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes flash { 0% { opacity: 0; } 30% { opacity: .85; } 100% { opacity: 0; } }
+</style>
 </head>
 <body>
-  <div id="app"></div>
+<div id="app">
+
+  <header class="bar">
+    <h1 class="brand">麻将消消乐</h1>
+    <nav class="bar-actions" aria-label="操作" data-i18n-aria="bar.aria">
+      <button type="button" id="btn-hint" class="btn" data-i18n="bar.hint">提示</button>
+      <button type="button" id="btn-help" class="btn" data-i18n="bar.help">玩法</button>
+      <button type="button" id="btn-menu" class="btn btn-primary" data-i18n="bar.menu">菜单</button>
+    </nav>
+  </header>
+
+  <section class="hud" id="hud" aria-label="计分" data-i18n-aria="hud.aria"></section>
+
+  <main class="table" id="table">
+    <div class="board" id="board" tabindex="0" role="application" data-i18n-aria="board.aria" aria-label="棋盘，8 行 8 列。方向键移动，回车选牌，选中后按方向键交换。">
+      <div class="tiles" id="tiles"></div>
+      <div class="fx" id="fx" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <footer class="legend" aria-label="功能牌" data-i18n-aria="legend.title">
+    <h2 class="legend-title" data-i18n="legend.title">功能牌</h2>
+    <ul class="legend-list">
+      <li><span class="legend-tiles"><span class="mini" data-tile="B"></span></span><span class="legend-text" data-i18n="legend.B"><b>白板</b>万能牌</span></li>
+      <li><span class="legend-tiles"><span class="mini" data-tile="F"></span></span><span class="legend-text" data-i18n="legend.F"><b>發財</b>随机消</span></li>
+      <li><span class="legend-tiles"><span class="mini" data-tile="Z"></span></span><span class="legend-text" data-i18n="legend.Z"><b>紅中</b>炸一圈</span></li>
+      <li><span class="legend-tiles"><span class="mini" data-tile="E"></span><span class="mini" data-tile="W"></span></span><span class="legend-text" data-i18n="legend.EW"><b>東西</b>消整行</span></li>
+      <li><span class="legend-tiles"><span class="mini" data-tile="S"></span><span class="mini" data-tile="N"></span></span><span class="legend-text" data-i18n="legend.SN"><b>南北</b>消整列</span></li>
+    </ul>
+    <p class="keys" data-i18n="legend.keys"><kbd>方向键</kbd> 移动　<kbd>回车</kbd> 选牌，再按方向键交换</p>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </footer>
+
+  <p class="sr-only" id="live" aria-live="polite"></p>
+</div>
+
+<!-- 玩法 -->
+<dialog id="dlg-help" class="sheet" aria-labelledby="help-title">
+  <header class="sheet-head">
+    <h2 id="help-title" data-i18n="help.title">玩法</h2>
+    <form method="dialog"><button class="sheet-x" value="close" aria-label="关闭" data-i18n-aria="close"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></form>
+  </header>
+  <div class="sheet-body" tabindex="0" role="region" aria-labelledby="help-title">
+    <p class="lead" data-i18n="help.lead">拖动一张牌，或先后点两张相邻的牌，让它们换位置。换完后<strong>横着或竖着连在一起的三张</strong>能成一组，就消掉。</p>
+    <dl class="rules melds">
+      <div><dt><span class="mini" data-tile="m3"></span><span class="mini" data-tile="m4"></span><span class="mini" data-tile="m5"></span></dt>
+        <dd><span class="chip chow" aria-hidden="true">吃</span><span class="meld-text" data-i18n="help.chow"><b>吃</b>同花色的三张顺子，前后顺序不限。</span><span class="pts">+30</span></dd></div>
+      <div><dt><span class="mini" data-tile="p7"></span><span class="mini" data-tile="p7"></span><span class="mini" data-tile="p7"></span></dt>
+        <dd><span class="chip pong" aria-hidden="true">碰</span><span class="meld-text" data-i18n="help.pong"><b>碰</b>三张一样的牌。</span><span class="pts">+50</span></dd></div>
+      <div><dt><span class="mini" data-tile="s2"></span><span class="mini" data-tile="s2"></span><span class="mini" data-tile="s2"></span><span class="mini" data-tile="s2"></span></dt>
+        <dd><span class="chip kong" aria-hidden="true">杠</span><span class="meld-text" data-i18n="help.kong"><b>杠</b>四张一样连成一线，把这一整行（竖着就是整列）全清掉。</span><span class="pts" data-i18n="help.kongPts">再 +100</span></dd></div>
+    </dl>
+    <p data-i18n="help.chain"><b>连锁</b>　牌掉下来又凑成了组，第二次得分 ×2，第三次 ×3，一路往上乘。</p>
+
+    <h3 data-i18n="help.power">功能牌</h3>
+    <p data-i18n="help.powerHow">金色牌面的能发动：拖它一下，或者点两下。</p>
+    <dl class="rules">
+      <div><dt><span class="mini" data-tile="F"></span></dt><dd data-i18n="help.F"><b>發財</b>随机消掉棋盘上的 8 张牌。</dd></div>
+      <div><dt><span class="mini" data-tile="Z"></span></dt><dd data-i18n="help.Z"><b>紅中</b>炸掉周围一圈。</dd></div>
+      <div><dt><span class="mini" data-tile="E"></span><span class="mini" data-tile="W"></span></dt><dd data-i18n="help.EW"><b>東風、西風</b>消掉它所在的一整行。</dd></div>
+      <div><dt><span class="mini" data-tile="S"></span><span class="mini" data-tile="N"></span></dt><dd data-i18n="help.SN"><b>南風、北風</b>消掉它所在的一整列。</dd></div>
+      <div><dt><span class="mini" data-tile="B"></span></dt><dd data-i18n="help.B"><b>白板</b>万能牌，能顶替任何一张万、条、筒。不用发动，凑进一组里就行。</dd></div>
+    </dl>
+    <p class="note" data-i18n="help.note">被炸到、扫到的功能牌会跟着发动。每消掉一张额外的牌 +10。</p>
+    <p data-i18n="help.earn"><b>功能牌怎么来</b>　打出杠，原地奖一张紅中或發財。自己一步凑出四张以上（比如四连顺），或者连锁到第四次，也奖一张。另外每隔五到七步，补牌时会带一张下来。</p>
+
+    <h3 data-i18n="help.modes">两种玩法</h3>
+    <p data-i18n="help.solo"><b>单人闯关</b>　每关 20 步，达到目标分就过关，剩下的步数每步折 50 分。</p>
+    <p data-i18n="help.vs"><b>本地对战</b>　2 到 4 人用同一台设备轮流走，按东南西北入座。打出杠的人再走一步，回合走完分高者赢。</p>
+  </div>
+  <form method="dialog" class="sheet-actions"><button class="btn btn-primary" value="ok" data-i18n="help.ok">知道了</button></form>
+</dialog>
+
+<!-- 菜单 -->
+<dialog id="dlg-menu" class="sheet" aria-labelledby="menu-title">
+  <header class="sheet-head">
+    <h2 id="menu-title" data-i18n="menu.title">菜单</h2>
+    <form method="dialog"><button class="sheet-x" value="close" aria-label="关闭" data-i18n-aria="close"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></form>
+  </header>
+  <div class="sheet-body">
+    <section class="menu-block">
+      <h3 data-i18n="menu.solo">单人闯关</h3>
+      <p><span data-i18n="menu.soloText">每关 20 步，够分过关。</span><span id="best-line"></span></p>
+      <button type="button" class="btn btn-primary" id="start-solo" data-i18n="menu.startSolo">从第一关新开</button>
+    </section>
+
+    <section class="menu-block">
+      <h3 data-i18n="menu.vs">本地对战</h3>
+      <p data-i18n="menu.vsText">同一台设备轮流走，杠牌再走一步。</p>
+      <fieldset class="seg">
+        <legend data-i18n="menu.players">人数</legend>
+        <div class="seg-track">
+          <label><input type="radio" name="vs-n" id="vs-n-2" value="2" checked><span data-i18n="menu.p2">2 人</span></label>
+          <label><input type="radio" name="vs-n" id="vs-n-3" value="3"><span data-i18n="menu.p3">3 人</span></label>
+          <label><input type="radio" name="vs-n" id="vs-n-4" value="4"><span data-i18n="menu.p4">4 人</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="seg">
+        <legend data-i18n="menu.rounds">每人回合</legend>
+        <div class="seg-track">
+          <label><input type="radio" name="vs-r" id="vs-r-6" value="6"><span data-i18n="menu.r6">6 圈</span></label>
+          <label><input type="radio" name="vs-r" id="vs-r-8" value="8" checked><span data-i18n="menu.r8">8 圈</span></label>
+          <label><input type="radio" name="vs-r" id="vs-r-12" value="12"><span data-i18n="menu.r12">12 圈</span></label>
+        </div>
+      </fieldset>
+      <button type="button" class="btn btn-primary" id="start-vs" data-i18n="menu.startVs">开始对战</button>
+    </section>
+
+    <section class="menu-block">
+      <h3 data-i18n="menu.settings">设置</h3>
+      <fieldset class="seg">
+        <legend data-i18n="menu.lang">语言</legend>
+        <div class="seg-track">
+          <label><input type="radio" name="opt-lang" id="opt-lang-zh" value="zh" checked><span>中文</span></label>
+          <label><input type="radio" name="opt-lang" id="opt-lang-en" value="en"><span lang="en">English</span></label>
+        </div>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="opt-sound"><span data-i18n="menu.sound">音效</span></label>
+      <label class="check"><input type="checkbox" id="opt-voice"><span data-i18n="menu.voice">报牌语音（吃、碰、杠、胡）</span></label>
+      <p class="note" id="voice-note" hidden></p>
+      <label class="check"><input type="checkbox" id="opt-index"><span data-i18n="menu.index">牌角显示数字</span></label>
+    </section>
+  </div>
+  <form method="dialog" class="sheet-actions"><button class="btn" value="close" data-i18n="menu.back">回到牌局</button></form>
+</dialog>
+
+<!-- 结算 -->
+<dialog id="dlg-result" class="sheet sheet-result" aria-labelledby="result-title">
+  <header class="sheet-head">
+    <p class="result-kicker" id="result-kicker"></p>
+    <h2 id="result-title"></h2>
+  </header>
+  <div class="sheet-body" id="result-body"></div>
+  <form method="dialog" class="sheet-actions"><button class="btn btn-primary" id="result-ok" value="ok">继续</button></form>
+</dialog>
+
+<script>
+/*
+ * tiles.js — traditional mahjong tile faces as inline SVG.
+ *
+ *   MJTiles.svg(id, opts) -> '<svg viewBox="0 0 60 80" ...>...</svg>'
+ *
+ *   id    m1..m9  萬子 (characters)     s1..s9  條子 (bamboo)     p1..p9  筒子 (dots)
+ *         F 發   Z 中   B 白板          E 東   S 南   W 西   N 北
+ *   opts  { index: true }  adds a small arabic numeral in the top-left corner of
+ *         suited tiles (readability aid, off by default).
+ *
+ * The SVG is the FACE ART ONLY on a transparent background; the tile body (ivory
+ * face, rounded corners, green back edge) is drawn by the page's CSS. All art stays
+ * inside the safe area x 5..55, y 5..75 of the 60x80 box.
+ *
+ * No element ids, <defs>, gradients or <text> are used: dozens of copies can live in
+ * one document, and nothing depends on installed fonts. The Chinese characters and
+ * the index digits are embedded outlines.
+ *
+ * Glyph outlines (both fonts under the SIL Open Font License 1.1, https://openfontlicense.org):
+ *   - Chinese characters: LXGW WenKai TC Bold (霞鶩文楷 TC), Copyright 2024 The LXGW
+ *     WenKai Project Authors (https://github.com/lxgw/LxgwWenkaiTC)
+ *   - index digits: Noto Sans Bold, Copyright 2022 The Noto Project Authors
+ *     (https://github.com/notofonts/latin-greek-cyrillic)
+ * Extracted with opentype.js; the characters are thickened slightly with a same-colour
+ * stroke so they stay legible when small.
+ */
+(function (root) {
+  'use strict';
+
+  // The paints of a carved set: green, vermilion, dark blue, plus ink for numerals.
+  var GREEN = '#0d7a45';
+  var RED = '#c3272b';
+  var BLUE = '#1d3f8f';
+  var INK = '#1a1a1a';
+
+  // Glyph outlines in a 100-unit em box (y grows downward).
+  // b = bounding box [x1, y1, x2, y2], d = path data (relative commands).
+  var GLYPHS = {
+    '一': { b: [5.3, 44.4, 95, 56.7], d: 'M14.9 56.6l77.2-4q1.2-.1 2.1-.6q.8-.6 .8-1.7q0-1.3-1.2-2.7q-1.3-1.4-2.8-2.3q-1.5-.9-2.5-.9q-.5 0-.8 .1q-1.1 .4-2.1 .6q-1 .2-1.9 .3l-70.9 3.6q-.4 0-.8 .1q-.5 0-1 0q-1.9 0-3.6-.5q-.7-.2-1-.2q-1.1 0-1.1 1.2q0 .5 .5 1.8q.5 1.2 1.3 2.5q.7 1.2 1.6 2q1.2 .8 3.4 .8q.5 0 1.2 0q.7 0 1.6-.1' },
+    '二': { b: [4.6, 24.2, 95, 81.5], d: 'M15.2 81.4l76.7-3.2q1.3-.1 2.2-.6q.9-.6 .9-1.7q0-1.3-1.3-2.7q-1.3-1.5-2.9-2.4q-1.6-1-2.7-1q-.5 0-1.2 .2q-.9 .3-2.2 .6q-1.4 .2-2.6 .3l-69 2.9q-.6 0-1.1 .1q-.6 0-1.2 0q-2.2 0-4.1-.5q-.3-.1-.8-.1q-1.3 0-1.3 1.3q0 1.1 .8 2.4q.7 1.3 1.6 2.3q.8 .9 1 1.2q1.4 1 4 1q.7 0 1.5 0q.7 0 1.7-.1M27.2 35.1l48.3-2.7q1.3-.1 2.3-.6q.9-.5 .9-1.6q0-1.3-1.2-2.7q-1.2-1.4-2.7-2.3q-1.5-1-2.5-1q-.5 0-.8 .1q-.9 .3-2.1 .6q-1.2 .3-2.2 .4l-42.1 2.5l-1.3 0q-1.1 0-2.1-.1q-1.1-.1-2.1-.4q-.4-.1-.8-.1q-1.3 0-1.3 1.3q0 .9 .9 2.8q.8 2 2.3 3.2q.7 .5 1.6 .6q.9 .1 1.9 .1q.7 0 1.4 0q.7 0 1.6-.1' },
+    '三': { b: [5.2, 17.9, 95.6, 87.2], d: 'M15.7 87.1l76.7-2.6q1.3-.1 2.3-.7q.9-.6 .9-1.8q0-1.3-1.3-2.7q-1.3-1.5-2.9-2.4q-1.6-1-2.7-1q-.5 0-1.2 .2q-.9 .2-2.2 .5q-1.4 .2-2.6 .3l-69 2.3q-.6 0-1.1 .1q-.6 0-1.2 0q-2.2 0-4.1-.5q-.3-.1-.8-.1q-1.3 0-1.3 1.3q0 1 1 3q.9 1.9 2.3 3.1q1.5 1.1 4.5 1.1q.5 0 1.2 0q.7-.1 1.5-.1M32.1 55.9l42.9-2q1.3-.1 2.3-.6q1-.5 1-1.8q0-1-1.1-2.4q-1.2-1.4-2.7-2.5q-1.5-1.1-2.7-1.1q-.4 0-.7 .1q-.9 .3-2.1 .6q-1.2 .3-2.2 .4l-36.6 1.8l-1 0q-2.5 0-4.5-.6q-.4-.1-.8-.1q-1.3 0-1.3 1.3q0 1.7 1.2 3.6q1.1 1.8 1.9 2.5q.6 .6 1.5 .8q.9 .1 2 .1q.7 0 1.5 0q.7-.1 1.4-.1M25.2 29.1l54.4-3q1.3-.1 2.3-.6q1-.5 1-1.7q0-.9-1.1-2.3q-1.1-1.3-2.5-2.5q-1.5-1.1-2.8-1.1q-.5 0-.8 .1q-.9 .3-2.1 .6q-1.2 .3-2.2 .4l-48.1 2.8l-1.3 0q-1.1 0-2.2-.1q-1.1-.1-2-.4q-.4-.1-.8-.1q-1.3 0-1.3 1.3q0 .2 .8 2.3q.7 2.2 2.3 3.6q.5 .6 1.4 .7q.9 .1 1.9 .1q.8 0 1.6 0q.7-.1 1.5-.1' },
+    '四': { b: [9.2, 20.8, 90.1, 93.3], d: 'M60.3 29.2l21.3-1.2l-1.7 26.2q-.3-.3-.7-.7q-1.1-1.1-2.4-1.9q-1.4-.8-2.2-.8q-.4 0-1.1 .2q-1.1 .4-3 1q-1.9 .5-5.7 .5q-3.1 0-3.9-.4q-.8-.5-.8-3.1l.2-19.8M21.9 90.1l-.3-5.6l63.9-1.8q1.5-.1 2.8-.3q1.2-.2 1.2-1.7q0-.9-.8-2.2q-.8-1.3-2.4-3l3.2-48.2q.1-.4 .4-.8q.2-.4 .2-1.2q0-1.7-1.6-3.1q-1.7-1.4-4.1-1.4l-1.1 0l-64.9 3.8q-5.7-2-7.5-2q-1.7 0-1.7 1.3q0 .4 .2 .9q.2 .5 .5 1.1q.6 1.2 .9 2.6q.2 1.4 .3 2.7l2.9 49.2q0 .5 .1 1.1q0 .5 0 1.1q0 1.1-.1 2.3q-.1 1.1-.3 2.2q-.1 .4-.1 .9q-.1 .4-.1 .7q0 2.3 2.2 3.5q2.1 1.1 3.7 1.1q2.5 0 2.5-2.9l0-.3M79.7 57.4l-1.2 18.1l-57.2 2l-2.5-46.1l17-1l0 .1q0 11-2.8 19.4q-2.8 8.3-10.1 15.3q-1 .8-1.4 1.7q-.5 .8-.5 1.5q0 1.4 1.4 1.4q1.4 0 3.5-1.5q6.8-4.8 10.6-10.1q3.8-5.3 5.4-12.3q1.6-6.9 1.9-15.8l8.8-.6l-.3 19.5l0 .4q0 4.9 1.6 7.2q1.6 2.2 4.4 2.6q2.7 .4 6.1 .4q6.8 0 12.9-1.2q1.6-.3 2.4-1' },
+    '伍': { b: [2.2, 8.7, 97.9, 98.4], d: 'M59.3 53.2l16.4-1.1l-2.3 32.7l-19.4 .4l5.3-32M37.5 92.6l57.6-1.6q2.8-.3 2.8-2.1q0-1.4-1.3-2.6q-1.4-1.3-2.9-2.1q-1.6-.9-2.5-.9q-.7 0-1.1 .1q-1 .3-2.2 .7q-1.2 .3-2.6 .3l-4.3 .1l2.5-32.5q.1-.4 .4-1.1q.3-.7 .3-1.5q0-1.7-1.8-2.9q-1.8-1.2-3.4-1.2l-.6 0l-17.8 1.1l3.6-19.9l23-1.3q1.2-.1 2.2-.5q.9-.4 .9-1.5q0-.8-1.1-2.2q-1.1-1.3-2.5-2.4q-1.5-1.1-2.7-1.1q-.5 0-.9 .2q-.6 .2-1.9 .5q-1.3 .3-2.3 .4l-37.4 2.2l-1 0q-2.4 0-4.5-.5q-.4-.1-.9-.1q-1.2 0-1.2 1.3q0 .7 .6 2q.5 1.4 1.7 2.7q1.2 1.3 3.3 1.5l1 0q.7 0 1.5 0q.7 0 1.6-.1l12.4-.7l-3.3 19.9l-9 .5q-.4 0-.9 0q-.6 .1-1.3 .1q-1.1 0-2.3-.1q-1.2-.1-2.4-.5q-.3-.1-.7-.1q-1.3 0-1.3 1.4q0 .4 .1 .7q.9 2.2 2.1 3.8q1.1 1.5 3.9 1.5l.5 0q.7 0 1.5 0q.7 0 1.7-.1l6.9-.5l-5.4 31.9l-10.7 .3q-.6 0-1.1 .1q-.6 0-1.2 0q-2.2 0-4.1-.5q-.3-.1-.8-.1q-1.3 0-1.3 1.3q0 .3 .6 1.9q.6 1.5 2.3 2.9q1.6 1.4 4.5 1.4q.7 0 1.5 0q.7-.1 1.7-.1M18.6 45.1l-.6 41.8q0 1.5-.1 2.8q-.1 1.3-.4 2.7q-.1 .4-.1 1.1q0 2.2 2.1 3.6q2.1 1.3 3.7 1.3q2.3 0 2.3-2.6l0-61.1q2.5-4.4 4.8-8.9q2.3-4.5 3.8-8q1.4-3.4 1.4-4.3q0-1.2-1.3-2.2q-1.4-1.1-3-1.9q-1.7-.7-2.8-.7q-1.8 0-1.8 1.6q0 .3 .1 .3q0 .1 0 .2q.1 .4 .2 .7q0 .3 0 .7q0 .8-.1 1.6q-.2 .7-.4 1.3q-2.4 6.5-5.9 13.7q-3.6 7.1-7.9 14.3q-4.4 7.1-9.1 13.6q-1.3 1.9-1.3 2.9q0 1.3 1.2 1.3q1.7 0 6.1-4.4q4.3-4.5 9.1-11.4' },
+    '六': { b: [6.3, 9.5, 93.4, 92.5], d: 'M90.8 85.3q0-1.2-1-2.6q-4-5-8.4-10q-4.5-5.1-8.8-9.7q-4.3-4.6-8-8.2q-1.5-1.5-2.8-1.5q-.8 0-2.5 1.2q-1.8 1.1-1.8 3.1q0 1.1 1 2.1q3.4 3.6 7.6 8.6q4.2 5 8.5 10.4q4.3 5.4 7.8 10.1q1.4 1.7 3 1.7q1.3 0 2.5-.9q1.2-1 2.1-2.2q.8-1.2 .8-2.1M9.1 92.5q1.2 0 4.6-2.4q3.3-2.5 7.9-6.8q4.5-4.3 9.5-10q5-5.7 9.5-12.4q.3-.4 .3-1.2q0-1.6-1.4-3.3q-1.5-1.7-3.2-3q-1.8-1.3-2.8-1.3q-1.6 0-1.6 2.2q0 1.3-.3 2.4q-.3 1.1-.7 1.8q-3.7 6.5-8.7 13.6q-5 7-11.9 14.7q-2.6 2.9-2.6 4.4q0 1.3 1.4 1.3M16.4 44.9l73.9-3.8q1.3-.1 2.2-.8q.9-.6 .9-1.8q0-1.4-1.3-2.8q-1.3-1.4-2.8-2.3q-1.5-.8-2.4-.8q-.4 0-1.1 .2q-1 .4-2.1 .5q-1.2 .2-2.1 .3l-28.2 1.6l.1-21.3q0-1.9-1.9-2.8q-2-.9-3.9-1.3q-2-.3-2.7-.3q-2.2 0-2.2 1.4q0 .5 .4 1.1q.8 1.2 1.3 2.2q.4 1 .4 2.4l.2 19l-31.1 1.6l-1.2 0q-1.1 0-2.1-.1q-1.1-.1-2-.4q-.4-.1-1-.1q-1.4 0-1.4 1.3q0 1.1 1.2 3.3q1.1 2.1 2.8 3.3q.2 .1 .5 .3q.2 .1 .6 .2q.4 0 .8 .1q.4 0 .8 0q.8 0 1.6 0q.8-.1 1.8-.2' },
+    '七': { b: [4.4, 10.7, 95.9, 92.5], d: 'M46.3 72.4l.2-18l46.4-7.6q3-.5 3-2.4q0-1.4-1.4-2.6q-1.4-1.3-3-2.1q-1.7-.8-2.7-.8q-.8 0-2 .6q-1.5 .7-3 1.3q-1.6 .5-3.5 .8l-33.7 5.4l.3-32q0-1.3-1.1-2.1q-1.2-.8-2.7-1.3q-1.5-.5-2.5-.7q-1.1-.2-1.4-.2q-2.1 0-2.1 1.4q0 .4 .4 1q.7 1.2 1 2.4q.3 1.2 .3 2.5l-.3 30.3l-25.2 4q-1.2 .2-2.4 .4q-1.2 .1-2.6 .1q-.4 0-.9 0q-.5 0-1-.1l-.3 0q-1.7 0-1.7 1.4q0 .7 .5 1.3q.5 1 2.2 2.9q1.7 1.8 3.9 1.8q.9 0 2.2-.2q1.2-.2 2.9-.5l22.3-3.7l-.2 17.8l0 .7q0 5.5 .9 9.1q.9 3.5 3.4 5.6q2.4 2.1 6.9 2.9q4.4 .7 11.5 .7q6.8 0 14.6-.6q7.7-.7 15.4-2q3.6-.6 3.6-2.7q0-1.2-1.5-2.5q-1.6-1.4-3.3-2.3q-1.7-1-2.4-1q-.8 0-1.6 .4q-2.7 1.2-8.8 2.2q-6.2 1-14.1 1q-7.3 0-10.8-.8q-3.5-.8-4.6-3.1q-1.1-2.4-1.1-7.5l0-1.2' },
+    '八': { b: [3.4, 13.9, 99.3, 92.1], d: 'M8.2 90.3q13.3-9.3 21-23.7q7.7-14.4 11.5-32.1q.1-.4 .2-.8q0-.4 0-.7q0-1.6-1.5-2.9q-1.5-1.3-3.2-2.1q-1.8-.8-3.1-.8q-1.4 0-1.4 1.8q0 .2 .1 .3q0 .2 0 .4q.3 1.5 .3 2.4q0 .4-.6 4.1q-.6 3.6-2.2 9.5q-1.7 5.8-4.6 12.9q-2.9 7.1-7.6 14.5q-4.8 7.3-11.5 13.9q-2.2 2.2-2.2 3.6q0 1.2 1.3 1.2q1.4 0 3.5-1.5M99.3 86.6q0-1-1.5-1.9q-7.4-5.1-13.3-12.1q-5.9-7-10.4-14.9q-4.6-7.9-7.7-15.8q-3.2-7.8-5.3-14.7q-.7-2.6-1.3-4.9q-.7-2.3-1.2-4q-.3-1.3-1-2.3q-.8-1-2.6-1.5q-1.8-.6-5.4-.6q-3.4 0-3.4 1.5q0 1 2 2.3q1.2 .8 1.9 1.6q.7 .9 1.5 3q.7 2.2 2 6.9q3.8 13.5 8.8 23.9q5 10.3 10.1 17.7q5 7.4 9.4 12.1q4.4 4.6 7.4 6.9q3 2.3 3.7 2.3q1 0 2.5-1.2q1.4-1.2 2.6-2.5q1.2-1.3 1.2-1.8' },
+    '九': { b: [3.9, 7.5, 96.9, 95.7], d: 'M96.9 71.3l0-2q-.1-5.7-2.1-5.7q-1.8 0-2.7 5.3q-.4 2.8-1.3 6.2q-.9 3.4-1.6 5.3q-.6 1.9-1.5 3.2q-.9 1.2-3 1.8q-2.2 .5-6.9 .5q-3.9 0-5.7-.5q-1.9-.5-2.4-1.4q-.5-1-.5-2.3q0-.7 .1-1.4q0-.7 .1-1.6l4.1-38.9q.1-.7 .4-1.5q.2-.8 .2-1.7q0-1.7-1.6-3q-1.7-1.3-3.7-1.3q-.4 0-.7 0q-.4 .1-.8 .1l-18.3 1.7q.7-4.7 1.2-10.3q.5-5.6 .7-10.9l0-.2q0-1.6-1.2-2.6q-1.3-.9-2.8-1.5q-1.6-.6-2.8-.8q-1.2-.3-1.4-.3q-2 0-2 1.5q0 .4 .1 .7q.5 1.6 .9 3.1q.4 1.4 .4 3.2l0 .6q-.1 4-.4 8.8q-.4 4.8-1.1 9.5l-19.2 1.8q-.6 .1-1.2 .1q-.7 0-1.3 0q-1.3 0-2.4-.1q-1.2-.2-2.7-.4l-.1-.1q-.1 0-.3 0q-1.2 0-1.2 1.2q0 .5 .2 1q.1 0 .7 1.4q.5 1.3 1.9 2.8q1.3 1.4 3.5 1.4q.8 0 1.7-.1q.8-.1 1.8-.2l17.3-1.5q-1.7 8.5-5.2 17.2q-3.6 8.7-10.1 16.7q-6.6 8-17.6 15.4q-2.5 1.7-2.5 2.9q0 1.3 1.7 1.3q.8 0 3.8-1.2q2.9-1.3 7.2-3.8q4.2-2.5 8.9-6.6q4.7-4.1 9.2-9.9q4.4-5.8 7.6-13.5q1.9-4.5 3.3-9.5q1.3-5.1 2.2-9.8l17.6-1.6l-4 40.3q-.1 .8-.1 1.5q0 .6 0 1.2q0 5.8 3.5 8.4q3.4 2.5 12.5 2.5q5.8 0 9.7-.5q3.8-.5 6.1-2.6q2.2-2.2 3-6.7q.8-4.6 .8-12.6' },
+    '萬': { b: [7.8, 5.2, 92, 97.7], d: 'M19.5 97.7q2.2 0 2.2-2.8l0-25.2l24.6-1.1l-.1 9.6q-8.8 1.2-17.2 1.5q-1.5 0-2.9-.3q-1.5 0-1.5 1.4q1.2 5.7 5.1 5.7q2.6 0 16.2-2.2q13.5-2.3 21.9-4.1l3.4 4.5q1.2 1.8 2.3 1.8q1 0 2.5-1.3q1.5-1.4 1.5-2.7q0-1.6-7.9-10.1q-4-4.2-5.5-4.2q-.9 0-2.3 1.1q-1.4 1.1-1.4 2.2q0 .9 .8 1.6q1.8 1.5 2.6 2.4q-4 .8-10.7 1.7l.1-8.9l28.1-1.2l-.4 22.1q-7.6-1.5-15-4.2q-1.7-.6-2.8-.6q-1.5 0-1.5 1.2q0 1 2.7 3.1q2.6 2 6.9 4.2q4.2 2.1 9.1 3.6q.8 .2 2 .6q1.1 .4 1.8 .4q1.5 0 3.1-1.3q1.5-1.4 1.5-2.9l-.1-3q0-23.2 .5-24.5q.3-.8 .3-1.4q0-.8-1-2.1q-1-1.3-3-1.3l-32.1 1.4l0-5.2l23.5-1q2.6 0 2.6-1.4q0-1.3-3-4.1q2.5-17.8 2.9-18.3q.3-.5 .3-1.1q0-1.3-1.6-2.5q-1.7-1.2-2.8-1.2l-16.8 .8q1.1-.6 2.1-2.4q1.6-2.7 2.8-5.2l25.9-1.4q2.8-.3 2.8-1.8q0-2-2.9-4.2q-1.3-.9-2.3-.9q-.9 0-2.2 .5q-1.4 .4-18.6 1.4q1.1-3.4 1.1-4q0-2.5-4.7-4.5q-1.8-.7-2.8-.7q-1.6 0-1.6 1q0 .7 .6 1.6q.5 1 .5 1.9q0 1.2-.7 5l-16.6 1q-.4-2.1-.8-5.2q-.4-3-6-3q-3.7 0-3.7 1.5q0 .6 .9 1.5q1.7 1.4 2.1 3.5l.4 2l-21.2 1.2q-1.8 0-2.7-.2q-.9-.3-1.3-.3q-1.3 0-1.3 1.1q0 .7 .8 2.2q.8 1.4 1.9 2.3q1.1 1 4.4 1q1 0 1.8-.1l18.6-1q.1 .3 .1 3.3q0 1.7 1.6 2.9q1 .6 2.2 .9l-10.3 .5q-4.8-1.7-6.7-1.7q-1.5 0-1.5 1.1q0 .6 .4 1.2q1.3 2.7 1.4 5.8q1 16.4 1 17.7q0 1-.1 1.8q-.1 .7-.1 1.4q0 1.9 2 2.8q1.9 .9 3 .9q2.4 0 2.4-1.9l-.1-.8l15.4-.7l0 5.3l-24.8 1l0-2.2q0-1.2-.8-2q-.8-.9-2.9-1.6q-2.1-.8-3.2-.8q-1.6 0-1.6 1.1q0 .7 .3 1.1q1.1 1.8 1.1 4.2q-2.8 0-5.3-.5q-1.4 0-1.4 1.1q0 1.8 3.2 5.1q.9 .6 3.5 .6l-.1 17.9q0 2.3-.5 5.7q0 1.6 2.2 3q2.2 1.3 3.4 1.3M46.6 40l-16.7 .8l-.4-5.4l17.2-.8l-.1 5.4M46.5 51.8l-15.8 .8l-.5-6.1l16.4-.8l-.1 6.1M69.7 50.8l-16.3 .8l.1-6.2l16.9-.8l-.7 6.2M71.2 38.8l-17.7 .9l.1-5.4l18.2-.8l-.6 5.3M56.1 28.5l-13.4 .7q.9-.6 .9-2l-.8-5.3l14.1-.8q-1.4 4.3-1.4 5.7q0 1.2 .6 1.7' },
+    '發': { b: [4.4, 7.2, 97.4, 97.4], d: 'M55.3 70.4l15.6-.8q-1.9 4.2-7 9.4q-4.1-3-8.2-7.4q-.7-.9-1.6-.9q-.9 0-2.3 1q-1.5 1-1.5 2.2q0 .9 1.2 2.3q1.2 1.3 2.8 2.8q1.6 1.5 3.2 2.8q1.5 1.3 1.8 1.5q-2.8 2.2-6.8 4.9q-4 2.6-8.6 4.9q-3 1.4-3 2.8q0 1.3 1.9 1.3q.8 0 4.1-.9q3.2-1 8-3.3q4.7-2.4 9.3-6.2q4.4 2.9 9.2 5.4q4.7 2.4 8.1 3.8q3.4 1.4 3.8 1.4q1.2 0 2.5-1q1.2-1 2.1-2q.9-1.1 .9-1.4q0-.9-1.8-1.7q-6.2-2.4-11.2-4.5q-5-2.2-8.6-4.3q3.1-3.1 5.7-6.6q2.6-3.6 4-6q1.4-2.5 1.4-2.9q0-.4-.5-1.2q-.5-.9-1.6-1.7q-1.1-.9-3-.9q-.3 0-.6 .1q-.4 0-.8 0l-20.4 1q-.5 0-.9 .1q-.4 0-.8 0q-.9 0-2.3-.3q0 0 0 0q.9-.5 2-1.1q2.2-1.3 4.2-3.5q2-2.3 2.7-5.8q.4-1.7 .6-4q.1-2.3 .1-3.6l7.8-.6l-.2 10.5l0 .3q0 2.6 1.3 4q1.3 1.3 3.1 1.6q1.8 .3 3.5 .3q4.5 0 7.5-1q2.9-1 2.9-5.3l0-3.2q0-.8 0-1.6q0-.8-.1-1.6q0-.9 .3-.1q3.1 1.7 4.8 2.6q1.7 .9 2.2 .9q1.2 0 2.4-1q1.2-1.1 2.1-2.2q.8-1.2 .8-1.7q0-1.1-2-2q-6.2-2.6-11.5-5.7q-5.4-3.1-9.3-6q2.6-1.9 5.7-4.5q3-2.6 5.2-4.8q2.1-2.2 2.1-3.3q0-1.3-1.1-2.6q-1.1-1.2-2.3-2.1q-1.3-.8-1.9-.8q-1.1 0-1.6 1.4q-.2 .9-.9 2.2q-.8 1.4-3.2 3.9q-2.4 2.5-7.3 6.4q-1.2-1-2.7-2.4q-1.6-1.4-2.5-2.4q1-.8 3.2-2.8q2.1-1.9 4.3-3.9q2.2-1.9 3.8-3.6q1.5-1.7 1.5-2.5q0-1.1-1-2.3q-1-1.2-2.3-2.1q-1.3-.9-2.3-.9q-1.5 0-1.7 1.5q-.2 1.7-1.9 3.8q-1.8 2.2-4.2 4.5q-2.4 2.2-3.9 3.4q-2.3-3-3.6-4.6q-1.4-1.5-2-2q-.7-.6-1.4-.6q-1.1 0-2.5 1.2q-.5 .4-.8 .8q-.1-1.5-1.6-2.6q-1.6-1.3-3.5-1.3l-.9 0l-18.4 1.4q-.4 0-.8 .1q-.4 0-.9 0q-1.7 0-2.9-.4q-.3-.1-.8-.1q-1.4 0-1.4 1.4q0 .4 .6 1.8q.6 1.4 2 2.7q1.3 1.3 3.3 1.3q.6 0 1.4 0q.8-.1 1.6-.2l12.2-1.1q-1.4 2.6-3.6 5.8q-2.2 3.3-4.3 5.9q-1.4-1.3-4-3.6q-2.7-2.3-5.1-4q-2.4-1.8-3.5-1.8q-.8 0-2.1 1.3q-1.3 1.3-1.3 2.6q0 1.2 1.5 2.4q4.7 3.4 9.8 8.5q-3.8 4-8.8 8q-5.1 4-11.1 7.9q-2.3 1.5-2.3 2.8q0 1.4 1.7 1.4q1 0 2.4-.7q9.4-4.2 16.5-9.6q1.1 1.5 4 1.5q.6 0 1.3 0q.6 0 1.5-.1l5.7-.4l-1.3 7.7l-7.9 .5q-2.3-1.4-3.7-2q-1.5-.7-2.4-.7q-1 0-1 1.4l0 .8q.1 .4 .1 .8q0 .3 0 .7q0 1-.1 1.9q-.1 .8-.3 1.6l-2.3 11.2q-.1 .5-.2 1q-.1 .4-.1 .9q0 1.7 1.7 2.6q1.7 .8 2.5 .8q.9 0 1.6-.3q.7-.3 2-.4l10.2-.6q-.2 2.6-.8 5.9q-.9 4.7-2.4 8.8l0 .1l-.2 0q-3-.9-5.5-1.9q-2.6-1.1-5-2.4q-1.7-1-2.9-1q-1.5 0-1.5 1.3q0 1.3 1.8 3.1q1.8 1.7 4.1 3.4q2.3 1.6 4 2.8q1.7 1.2 1.8 1.3q2.1 1.4 4 1.4q2.5 0 3.9-1.6q1.4-1.7 2.2-3.7q.7-2 1-3.4q.8-3 1.5-6.7q.7-3.8 1-6.9q.1-.4 .5-1q.3-.6 .3-1.5q0-1.7-1.9-3q-1.9-1.4-3.1-1.4q-.3 0-.5 .1q-.3 0-.5 0l-12.2 .7l1.6-7.9l14.4-.8q1.3-.1 2.3-.3q1-.3 1-1.4q0-1.3-2.3-3.8l1.7-8q.1-.5 .5-1q.3-.6 .3-1.4q0-1.5-1.9-2.7q-1.9-1.2-3.2-1.2l-.8 0l-9 .6q2.9-2.6 6.5-6.8q3.6-4.3 6.4-8.3q2.7-4 4.3-6.8q.6-1.1 1-1.8q.2 .9 2.1 3.5q2 3 6.2 7.4q4.1 4.4 10.3 9.6q1.5 1.2 3 2.4q-.7-.2-1.2-.2l-1.2 0l-9.2 .6q-2.6-1.1-4.1-1.5q-1.6-.5-2.7-.5q-1.2 0-1.2 1.2q0 .5 .5 1.5q.4 .9 .6 2q.2 1.1 .3 2.3q0 .7 .1 1.4q0 .7 0 1.4q0 5.4-1.5 8.4q-1.5 3-5.2 5.8q-1.5 1.2-1.5 2.2q0 1.2 1.4 1.2q.3 0 2-.6q.1 0 .2-.1q0 .2 0 .3q0 .3 .1 .6q1 3.3 2.8 4.1q1.7 .7 2.8 .7q.5 0 1 0q.4-.1 1-.1M73.9 42.4q3.5 2.4 7.4 4.8q-.2 .3-.5 2q-.6 3.4-1.1 4.8q-.6 1.4-1.4 1.7q-.8 .2-2.5 .2q-.4 0-.7 0q-.4-.1-.7-.1q-.7-.1-.8-.3q-.2-.3-.2-1.2l.2-9.4q0-.3 .2-.7q.2-.4 .2-1q0-.4-.1-.8' },
+    '中': { b: [12.8, 4.6, 87.6, 100], d: 'M22.7 36.7l23-1.4l-.1 20.9l-21.2 1l-1.7-20.5M53.5 34.9l25.3-1.5l-2.2 21.4l-23.3 1.1l.2-21M53.1 96.9l.2-34l29.4-1.3q1.5-.1 2.8-.3q1.2-.3 1.2-1.7q0-.8-.7-2q-.7-1.2-2.1-2.7l2.8-21.3q.1-.6 .5-1.3q.4-.6 .4-1.6q0-.4-.4-1.5q-.4-1.1-1.6-2.1q-1.2-1-3.5-1q-.4 0-.9 0q-.6 0-1.4 .1l-26.3 1.6l.1-18.6q0-2.1-1.8-3.1q-1.8-.9-3.5-1.2q-1.8-.3-2.1-.3q-1.9 0-1.9 1.4q0 .8 .5 1.6q.4 .9 .7 1.8q.3 .9 .3 2.2l-.1 16.6l-24.1 1.5q-2.7-1.1-4.4-1.6q-1.7-.5-2.7-.5q-1.7 0-1.7 1.4q0 .8 .8 2.1q.8 1.3 1.2 2.7q.4 1.3 .5 2.7l1.8 21.9q.1 .7 .2 1.3q0 .6 0 1.4q0 .7 0 1.4q-.1 .6-.2 1.5l0 .8q0 2.5 2.2 3.5q2.1 1 3.4 1q2.5 0 2.5-2.5l0-.3l-.2-2.4l20.5-.9l-.1 25.2q0 3-.5 6.2q0 .1 0 .3q-.1 .1-.1 .4q0 1.8 1.2 2.8q1.1 1 2.5 1.5q1.3 .4 2 .4q2.6 0 2.6-3.1' },
+    '東': { b: [1.7, 5, 98.3, 98.6], d: 'M29.8 51.2l16-.9l0 6.9l-15.5 .7l-.5-6.7M53.2 50l17.1-.9l-.6 7l-16.5 .8l0-6.9M28.6 39.5l17.2-1l0 5.8l-16.7 .9l-.5-5.7M53.2 38.2l18.2-1l-.5 5.9l-17.7 .9l0-5.8M56.6 62.7l19-.8q1.2-.1 2.3-.1q1.1-.1 1.1-1.4q0-1.2-2.3-4.2l2.6-19.3q.1-.4 .4-.8q.2-.4 .2-1.1q0-1.2-1.8-2.7q-1.8-1.6-3.7-1.6l-.6 0l-20.6 1.2l0-6.7l29.9-1.7q1.1-.1 2-.5q.9-.3 .9-1.3q0-1.1-1.1-2.3q-1.1-1.2-2.4-2q-1.4-.8-2.3-.8q-.7 0-1.1 .1q-2.4 .7-4.4 .8l-21.5 1.3l0-9.5q0-1.2-.6-2q-.7-.7-3-1.5q-2.5-.8-4-.8q-1.6 0-1.6 1.3q0 .6 .6 1.5q1.2 1.7 1.2 4l0 7.4l-25.6 1.6l-.9 0q-2 0-3.9-.5q-.4-.1-.9-.1q-1.2 0-1.2 1.1q0 .4 .6 1.8q.5 1.5 2 2.7q1.5 1.3 4.1 1.3q.4 0 .9 0q.5 0 1.2-.1l23.7-1.4l0 6.7l-17.7 1q-6-2.3-7.7-2.3q-1.5 0-1.5 1.2q0 .5 .3 1.1q.3 .6 .7 1.3q.6 1.1 1 2.2q.3 1.2 .4 2.6l1.7 16.6q.1 .9 .2 1.8q0 .8 0 1.7q0 .6 0 1.3q-.1 .6-.1 1.3l0 .3q0 2.3 2.2 3.4q2.2 1.1 3.6 1.1q2.1 0 2.1-2.5l0-.4l0-.2l10.6-.4q-8.2 7.3-17.5 13.7q-9.3 6.3-20 12q-2.4 1.1-2.4 2.5q0 1.3 1.7 1.3q.3 0 4.1-1.1q3.7-1.1 9.9-3.9q6.1-2.9 13.8-7.8q7.6-5 14.6-11.9l0 18.8q0 1.6-.2 3.1q-.2 1.5-.5 2.9q-.1 .4-.1 .9q0 1.5 1 2.4q.9 .9 2.3 1.6q1.4 .7 2.4 .7q2.5 0 2.5-3.3l0-27.8q6.2 5 13.2 9.5q6.9 4.5 12.6 7.6q5.7 3 9.4 4.6q3.7 1.6 4.3 1.6q1 0 2-.8q1-.8 2.5-2.4q1.1-1.1 1.1-2q0-.9-1.9-1.7q-10.7-3.9-20.8-9.3q-10.2-5.5-19-11.9' },
+    '南': { b: [11.1, 5.1, 89, 98.2], d: 'M46.9 53.6q0-.7-1.4-2.4q-1.4-1.7-3.2-3.5q-1.8-1.9-3.5-3.4q-1.7-1.5-2.5-1.5q-1.5 0-2.6 1.5q-1.1 1.5-1.1 2.2q0 .7 .9 1.6q2 1.9 3.7 3.8q1.6 1.8 2.9 3.6q.5 .8 1.1 1.3q.2 .2 .4 .4l-7.3 .3l-.7 0q-1.2 0-2.3-.1q-1.1-.2-2.4-.4l-.2 0q-1.3 0-1.3 1.1q0 .4 .1 .7q.4 1 .9 1.7q.4 .7 1.1 1.4q.1 .2 .6 .6q.7 .9 2.6 .9q.5 0 1.3 0q.7-.1 1.5-.1l9.8-.4l0 6.1l-14 .7l-1.2 0q-2.5 0-4.7-.6q-.3-.1-.8-.1q-1.5 0-1.5 1.4q0 .2 .6 1.7q.6 1.4 2.1 2.7q1.4 1.3 3.8 1.3q.5 0 1.3 0q.7-.1 1.6-.1l12.8-.6l0 3.4q0 2.8-.2 4.5q-.2 1.7-.5 3.4q0 .1 0 .3q-.1 .1-.1 .4q0 1.3 1.2 2.3q1.1 1 2.5 1.7q1.3 .6 2.1 .6q1.2 0 1.8-.8q.5-.8 .5-1.7l-.2-14.3l21.8-.9q2.9-.2 2.9-2.1q0-1.1-.9-2.3q-1-1.3-2.3-2.1q-1.4-.8-2.7-.8q-.8 0-1.7 .3q-1.1 .4-2.2 .6q-1.2 .2-2.8 .3l-12.2 .6l-.1-6.2l17.5-.7q.6 0 1.4-.3q.8-.4 .8-1.5q0-.6-.7-1.7q-.7-1.1-1.9-2.1q-1.2-1-2.6-1q-.4 0-1.1 .2q-1.6 .6-4 .7l-4.2 .2q.3-.3 2.3-2.4q1.9-2.2 3.4-4.3q1.5-2.1 1.5-3q0-1.2-1.1-2.4q-1.1-1.3-2.4-2.3q-.5-.3-.9-.5l17.9-1l0 47.6q-2.7-.8-6.2-2q-3.6-1.3-7.7-3.1q-2-.9-2.9-.9q-1.6 0-1.6 1.3q0 1.3 1.8 3.1q1.8 1.7 4.5 3.6q2.7 1.9 5.6 3.6q2.8 1.7 5.3 2.9q2.4 1.1 3.6 1.1q1.5 0 3.5-1.5q1.9-1.6 1.9-5.1q0-.7 0-1.5q-.1-.9-.1-1.9l.1-48q0-.1 .3-.6q.3-.5 .3-1.3q0-1.4-1.4-2.6q-1.5-1.3-3.8-1.3l-1.2 0l-27.5 1.5l.3-9.4l33.1-2q3-.2 3-2q0-.8-.9-2q-.9-1.2-2.2-2.2q-1.4-1-2.9-1q-.8 0-1.7 .3q-1.1 .4-2.2 .6q-1.2 .2-2.8 .3l-23.2 1.4l.3-9.3q0-1.7-1.2-2.7q-1.2-.9-2.7-1.5q-1.5-.5-2.6-.6q-1.1-.2-1.2-.2q-1.3 0-1.3 1.1q0 .5 .2 .9q.7 1.5 .9 2.7q.2 1.3 .2 2.9l-.1 7l-26.3 1.6q-.7 0-1.4 0q-.7 .1-1.3 .1q-2 0-3.5-.4q-.3-.1-.8-.1q-1.2 0-1.2 1.2q0 .5 .1 .8q.7 2 2.2 3.6q1.4 1.6 3.8 1.6q.7 0 1.7 0q.9-.1 2.1-.2l24.6-1.5l-.2 9.3l-22.5 1.3q-3.3-1.6-5.1-2.3q-1.9-.8-3-.8q-1.2 0-1.2 1.3q0 .7 .3 1.6q.7 2 1 4q.2 1.9 .2 4.5l0 1.5l-.5 36q0 2.1-.1 4q-.2 1.9-.5 4.4q-.1 .5-.1 1q0 .5 0 .9q0 1.9 1.3 3q1.3 1.1 2.8 1.6q1.4 .5 1.9 .5q2.4 0 2.4-3.1l.3-51.6l35.2-1.9q-.4 .4-.6 1.3q-.1 .9-.6 2.5q-.5 1.6-2.1 4.4q-1.7 2.8-5.2 7l-5.7 .3q.1-.1 .3-.2q1-.5 2-1.3q1-.9 1-2' },
+    '西': { b: [11.6, 14.1, 89.1, 95.8], d: 'M61.9 43.7l18.6-1l-1.8 21.3q-.3-.7-.9-1.3q-1-1.2-2.3-2q-1.3-.8-2.3-.8q-.4 0-1 .3q-1.4 .7-2.9 1.1q-1.5 .3-2.9 .3q-3.4 0-4.1-.8q-.7-.8-.7-2.7l0-.9l.3-13.5M44.3 24.1l10.4-.7l-.3 13.7l-10.3 .6q.1-2.7 .2-6.5q0-3.8 0-7.1M24.9 92.6l-.4-5.3l60.7-1.2q3.7 0 3.7-2.1q0-1.9-4-5.3l3.5-35.6q.1-.4 .4-.9q.3-.6 .3-1.5q0-1.4-1-2.6q-1.1-1.2-2.5-1.9q-1.4-.7-2.3-.7q-.4 0-.6 .1q-.3 0-.4 0l-20.3 1.1l.3-13.7l22-1.3q3.2-.2 3.2-2.3q0-1.2-1.2-2.4q-1.2-1.3-2.6-2.1q-1.5-.8-2.3-.8q-.6 0-1.5 .3q-1 .4-2 .6q-1 .2-2.5 .3l-56.1 3.3l-.6 0q-1.3 0-2.6-.2q-1.3-.2-2.6-.5l-.5 0q-1.4 0-1.4 1.2q0 .5 .9 2.3q.8 1.8 2.2 3.1q1.1 1 3.3 1q.6 0 1.3 0q.7 0 1.6-.1l15.6-1q.1 1.8 .2 4.1q0 2.3 0 4.4q0 1.5 0 2.9q-.1 1.5-.1 2.2l-15.5 .9q-3.3-1.6-5.2-2.2q-1.9-.7-2.8-.7q-1.5 0-1.5 1.3q0 .3 .2 .7q.1 .4 .2 .9q.8 2.2 1.2 4.7q.4 2.5 .7 5.7l2.6 30.5q.3 2.7 .3 5.4q0 2.3-.3 4q-.1 .4-.1 .9q-.1 .4-.1 .8q0 1.6 1.3 2.7q1.2 1 2.7 1.6q1.4 .6 2.3 .6q2.3 0 2.3-2.8l0-.4M78.5 66.4l-1.1 12.5l-53.4 1.5l-2.6-34.7l15-.8q-.6 7.4-2.8 14q-2.3 6.6-7 12.3q-1.6 2.1-1.6 3.3q0 1.3 1.3 1.3q1.1 0 3.2-1.6q7.2-5.8 10.4-13.1q3.2-7.3 3.9-16.5l10.5-.6l-.3 13.7l0 .7q0 4.4 1.5 6.6q1.5 2.2 4.3 2.9q2.7 .6 6.4 .6q3.9 0 10-.9q1.5-.2 2.1-1q.1-.1 .2-.2' },
+    '北': { b: [6.2, 10.1, 94.9, 94.8], d: 'M20.3 51.8l14.3-1.1l-.1 29.1q-1.2 .3-4.7 1.5q-3.6 1.1-7.8 2.4q-4.3 1.2-8.1 2.1q-3.9 .9-6.1 1q-1.6 0-1.6 1.3q0 .8 1 2.4q.9 1.5 2.5 2.9q1.6 1.4 3.2 1.4q1.2 0 6.6-1.9q5.4-1.9 13.7-5.5q8.2-3.7 17.7-8.8q2.8-1.4 2.8-3.1q0-1.6-2-1.6q-.8 0-2.4 .5q-2 .7-4 1.5q-2 .7-3.2 1.2l.2-60q0-1.7-1.7-2.6q-1.8-.9-3.6-1.4q-1.9-.4-2.8-.4q-1.7 0-1.7 1.3q0 .7 .5 1.4q.8 1.1 1.2 2.3q.4 1.2 .4 2.4l0 23.7l-16 1.1q-.7 0-1.3 0q-.7 .1-1.3 .1q-.8 0-1.6-.1q-.8 0-1.7-.1l-.1 0q-.2-.1-.4-.1q-1.2 0-1.2 1.1q0 .4 .1 .7q.2 .6 .8 1.9q.5 1.3 1.9 2.5q1.3 1.1 3.6 1.1q.5 0 1.3 0q.8-.1 1.6-.2M54.6 17.6l-.3 64.1q0 5.4 2.1 8q2 2.5 6.3 3.2q4.2 .6 10.7 .6q7.8 0 12.3-.7q4.4-.7 6.4-2.7q2-2.1 2.4-5.7q.4-3.7 .4-9.4q0-6.9-.4-9.2q-.4-2.3-1.6-2.3q-1.6 0-2.5 5.2q-.9 5.6-1.6 8.9q-.8 3.3-1.5 4.9q-.7 1.5-1.4 2q-.8 .5-2 .7q-4.7 .8-10.8 .8q-5.4 0-7.7-.4q-2.3-.4-2.8-1.4q-.6-1.1-.6-3l.2-26q6.7-3.6 12.5-7.4q5.8-3.7 11.6-8.2q.6-.5 .6-1.6q0-1.1-1-2.9q-1-1.8-2.3-3.3q-1.4-1.4-2.6-1.4q-1.1 0-1.8 1.5q-.3 1.6-.9 2.7q-.7 1.1-1.4 1.9q-2.9 2.7-6.7 5.7q-3.8 3-8 5.5l.2-33.2q0-1.5-1.2-2.4q-1.3-.9-2.8-1.3q-1.5-.4-2.7-.6l-1.2-.1q-2 0-2 1.4q0 .6 .4 1.2q.8 1.2 1.3 2.5q.4 1.3 .4 2.4' },
+    '1': { b: [5.9, 16.6, 41.3, 88], d: 'M41.3 16.6l0 71.4l-15.1 0l0-41.3q0-1.7 .1-4.2q0-2.5 .1-5.2q.1-2.7 .2-4.8q-.5 .6-2.1 2.2q-1.7 1.5-3.1 2.7l-8.2 6.6l-7.3-9.1l23-18.3l12.4 0' },
+    '2': { b: [3.8, 15.6, 53.9, 88], d: 'M53.9 75.3l0 12.7l-49.9 0l0-10.5l17.9-18.1q5.4-5.6 8.7-9.3q3.3-3.8 4.8-6.8q1.5-3.1 1.5-6.6q0-4.3-2.3-6.4q-2.4-2.1-6.4-2.1q-4.1 0-8 1.9q-3.9 1.9-8.2 5.4l-8.2-9.7q3.1-2.7 6.6-5q3.4-2.3 8-3.8q4.5-1.4 10.9-1.4q7 0 12.1 2.5q5 2.6 7.8 6.9q2.7 4.4 2.7 9.9q0 5.9-2.3 10.8q-2.4 4.9-6.8 9.7q-4.5 4.8-10.8 10.6l-9.2 8.6l0 .7l31.1 0' },
+    '3': { b: [3.8, 15.6, 53.2, 89], d: 'M51.1 32.6q0 4.9-2 8.5q-2.1 3.6-5.5 5.9q-3.5 2.3-7.9 3.4l0 .3q8.6 1 13.1 5.2q4.4 4.2 4.4 11.3q0 6.2-3 11.2q-3.1 4.9-9.4 7.8q-6.4 2.8-16.4 2.8q-5.9 0-11-1q-5.1-1-9.6-2.9l0-12.8q4.6 2.3 9.7 3.5q5 1.2 9.3 1.2q8.1 0 11.4-2.8q3.2-2.8 3.2-7.9q0-3-1.5-5q-1.5-2.1-5.2-3.1q-3.8-1.1-10.5-1.1l-5.4 0l0-11.6l5.5 0q6.6 0 10.1-1.2q3.4-1.3 4.7-3.5q1.2-2.1 1.2-4.9q0-3.8-2.3-6q-2.4-2.1-7.9-2.1q-3.4 0-6.2 .9q-2.8 .8-5 2q-2.3 1.2-4 2.3l-7-10.4q4.2-3 9.9-5q5.6-2 13.4-2q11 0 17.5 4.4q6.4 4.5 6.4 12.6' },
+    '4': { b: [1.7, 16.6, 55.5, 88], d: 'M55.5 61.5l0 11.7l-8.6 0l0 14.8l-14.7 0l0-14.8l-30.5 0l0-10.5l31.3-46.1l13.9 0l0 44.9l8.6 0M32.2 61.5l0-12.1q0-1.7 .1-4.1q0-2.3 .1-4.6q.1-2.4 .2-4.3q.1-1.8 .2-2.5l-.4 0q-.9 2-1.9 3.9q-1 1.9-2.4 3.9l-13.1 19.8l17.2 0' },
+    '5': { b: [4.9, 16.6, 52.6, 89], d: 'M30 42.4q6.5 0 11.6 2.5q5.1 2.5 8.1 7.3q2.9 4.8 2.9 11.9q0 7.7-3.2 13.3q-3.2 5.6-9.5 8.6q-6.4 3-15.8 3q-5.6 0-10.5-1q-5-1-8.7-2.9l0-13q3.7 1.9 8.9 3.3q5.2 1.3 9.8 1.3q4.5 0 7.6-1.2q3-1.2 4.6-3.7q1.6-2.5 1.6-6.4q0-5.3-3.5-8q-3.5-2.8-10.8-2.8q-2.8 0-5.8 .6q-3 .5-5 1l-6-3.2l2.7-36.4l38.7 0l0 12.8l-25.5 0l-1.3 14q1.7-.3 3.7-.6q1.9-.4 5.4-.4' },
+    '6': { b: [3.5, 15.8, 53.9, 89], d: 'M3.5 57.7q0-6.2 .9-12.2q.9-6 3.2-11.3q2.2-5.4 6.3-9.5q4-4.2 10.3-6.6q6.2-2.3 15.1-2.3q2.1 0 4.9 .2q2.8 .1 4.7 .5l0 12.1q-1.9-.5-4.1-.8q-2.3-.2-4.5-.2q-6.7 0-11 1.6q-4.4 1.6-6.9 4.6q-2.5 3-3.6 7q-1.2 4.1-1.4 9.1l.6 0q1.4-2.4 3.5-4.2q2-1.9 5-3q3-1.1 7-1.1q6.3 0 10.9 2.7q4.5 2.6 7 7.7q2.5 5 2.5 12.2q0 7.7-2.9 13.3q-3 5.6-8.4 8.6q-5.5 2.9-13 2.9q-5.5 0-10.2-1.9q-4.8-1.9-8.3-5.7q-3.6-3.9-5.6-9.8q-2-5.9-2-13.9M29.3 76.9q4.4 0 7.2-3q2.8-3.1 2.8-9.5q0-5.2-2.4-8.2q-2.4-3-7.3-3q-3.3 0-5.8 1.5q-2.5 1.4-3.9 3.7q-1.4 2.3-1.4 4.7q0 2.5 .7 5q.7 2.4 2.1 4.4q1.3 2 3.3 3.2q2 1.2 4.7 1.2' },
+    '7': { b: [2.7, 16.6, 53.9, 88], d: 'M26.9 88l-15.8 0l26.8-58.7l-35.2 0l0-12.7l51.2 0l0 9.5l-27 61.9' },
+    '8': { b: [3.5, 15.7, 53.6, 89], d: 'M28.6 15.7q6.2 0 11.4 1.9q5.1 1.9 8.3 5.7q3.1 3.8 3.1 9.6q0 4.3-1.7 7.5q-1.7 3.3-4.5 5.7q-2.9 2.4-6.6 4.2q3.8 2 7.3 4.7q3.4 2.6 5.6 6.2q2.1 3.5 2.1 8.3q0 5.9-3.1 10.3q-3.2 4.4-8.8 6.8q-5.7 2.4-13.1 2.4q-8 0-13.6-2.3q-5.6-2.3-8.5-6.6q-3-4.3-3-10.2q0-4.9 1.9-8.5q1.8-3.6 4.9-6.2q3.1-2.7 6.9-4.5q-3.2-2-5.8-4.5q-2.6-2.6-4.1-5.9q-1.6-3.2-1.6-7.5q0-5.7 3.2-9.5q3.2-3.8 8.5-5.7q5.2-1.9 11.2-1.9M17.5 69q0 3.9 2.8 6.4q2.7 2.5 8.1 2.5q5.6 0 8.4-2.4q2.8-2.4 2.8-6.4q0-2.7-1.6-4.7q-1.6-2.1-3.9-3.7q-2.4-1.7-4.9-3.1l-1.3-.7q-3.1 1.4-5.4 3.2q-2.4 1.8-3.7 4q-1.3 2.1-1.3 4.9M28.5 26.7q-3.7 0-6.1 1.9q-2.5 1.9-2.5 5.4q0 2.4 1.2 4.3q1.2 1.8 3.2 3.1q2 1.4 4.3 2.6q2.3-1.1 4.3-2.4q1.9-1.3 3.1-3.2q1.2-1.8 1.2-4.4q0-3.5-2.4-5.4q-2.5-1.9-6.3-1.9' },
+    '9': { b: [3.2, 15.8, 53.6, 89], d: 'M53.6 47.1q0 6.1-.9 12.2q-.9 6-3.1 11.4q-2.3 5.3-6.3 9.5q-4.1 4.1-10.3 6.5q-6.3 2.3-15.2 2.3q-2.1 0-4.9-.1q-2.8-.2-4.7-.6l0-12.1q2 .4 4.2 .7q2.2 .3 4.4 .3q6.7 0 11.1-1.6q4.3-1.6 6.8-4.6q2.5-3 3.7-7.1q1.1-4.1 1.3-9l-.6 0q-1.4 2.3-3.3 4.2q-2 1.9-4.9 3q-3 1.1-7.6 1.1q-6.1 0-10.6-2.6q-4.5-2.7-7-7.7q-2.5-5.1-2.5-12.3q0-7.8 3-13.3q2.9-5.6 8.4-8.5q5.5-3 12.9-3q5.5 0 10.3 1.9q4.7 1.9 8.3 5.8q3.5 3.8 5.5 9.7q2 5.9 2 13.9M27.8 27.9q-4.4 0-7.2 3q-2.8 3-2.8 9.5q0 5.2 2.4 8.2q2.4 3 7.3 3q3.4 0 5.9-1.5q2.4-1.5 3.8-3.8q1.4-2.2 1.4-4.6q0-2.5-.7-4.9q-.7-2.5-2-4.5q-1.4-2-3.4-3.2q-2-1.2-4.7-1.2' }
+  };
+
+  var NUMERALS = '一二三四伍六七八九'; // real sets carve 伍 for five
+  var HONORS = {
+    F: ['發', GREEN],
+    Z: ['中', RED],
+    E: ['東', INK],
+    S: ['南', INK],
+    W: ['西', INK],
+    N: ['北', INK]
+  };
+
+  // ---------------------------------------------------------------- helpers
+
+  // Number -> short string (2 decimals at most).
+  function f(v) {
+    return String(Math.round(v * 100) / 100);
+  }
+
+  // A glyph centred on (cx, cy). size = em size in tile units, bold = extra outline
+  // thickness in tile units, tall (optional) = vertical stretch factor.
+  function glyph(ch, cx, cy, size, color, bold, tall) {
+    var g = GLYPHS[ch];
+    var s = Math.round(size * 10) / 1000;            // scale, kept to 3 decimals
+    var sy = Math.round(s * (tall || 1) * 1000) / 1000;
+    var tx = cx - (g.b[0] + g.b[2]) / 2 * s;
+    var ty = cy - (g.b[1] + g.b[3]) / 2 * sy;
+    return '<path transform="translate(' + f(tx) + ' ' + f(ty) + ') scale(' + s + (tall ? ' ' + sy : '') + ')" d="' + g.d +
+      '" fill="' + color + '" stroke="' + color + '" stroke-width="' + f(bold / s) +
+      '" stroke-linejoin="round"/>';
+  }
+
+  function ring(cx, cy, r, width, color) {
+    return '<circle cx="' + f(cx) + '" cy="' + f(cy) + '" r="' + f(r) + '" fill="none" stroke="' + color +
+      '" stroke-width="' + f(width) + '"/>';
+  }
+
+  function disc(cx, cy, r, color) {
+    return '<circle cx="' + f(cx) + '" cy="' + f(cy) + '" r="' + f(r) + '" fill="' + color + '"/>';
+  }
+
+  // Path data for a full circle (used to merge many dots into one <path>).
+  function dotPath(cx, cy, r) {
+    return 'M' + f(cx - r) + ' ' + f(cy) + 'a' + f(r) + ' ' + f(r) + ' 0 1 0 ' + f(2 * r) + ' 0a' +
+      f(r) + ' ' + f(r) + ' 0 1 0 ' + f(-2 * r) + ' 0z';
+  }
+
+  function fillPath(d, color) {
+    return '<path d="' + d + '" fill="' + color + '"/>';
+  }
+
+  // Filled path with a thin same-colour outline: rounds the corners like paint in a groove.
+  function softPath(d, color, soft) {
+    return '<path d="' + d + '" fill="' + color + '" stroke="' + color + '" stroke-width="' + f(soft) +
+      '" stroke-linejoin="round"/>';
+  }
+
+  function line(x1, y1, x2, y2, width, color) {
+    return '<path d="M' + f(x1) + ' ' + f(y1) + 'L' + f(x2) + ' ' + f(y2) + '" fill="none" stroke="' + color +
+      '" stroke-width="' + f(width) + '" stroke-linecap="round"/>';
+  }
+
+  // ---------------------------------------------------------------- 筒子 (dots)
+
+  // One "coin": bold outer ring, inner ring and centre dot.
+  // Small coins drop the inner ring so they do not turn to mud at phone size.
+  function coin(cx, cy, r, color) {
+    var w = r * 0.27;
+    var out = ring(cx, cy, r - w / 2, w, color);
+    if (r >= 9) {
+      out += ring(cx, cy, r * 0.5, Math.max(1.3, r * 0.14), color) + disc(cx, cy, r * 0.2, color);
+    } else {
+      out += disc(cx, cy, r * 0.36, color);
+    }
+    return out;
+  }
+
+  // 一筒: one big ornate wheel — green rim, red beads, blue ring, red flower.
+  function bigCoin() {
+    var cx = 30, cy = 40, i, a, beads = '', petals = '';
+    for (i = 0; i < 12; i++) {
+      a = i * Math.PI / 6;
+      beads += dotPath(cx + 16.9 * Math.cos(a), cy + 16.9 * Math.sin(a), 1.9);
+    }
+    for (i = 0; i < 6; i++) {
+      a = i * Math.PI / 3 + Math.PI / 6;
+      petals += dotPath(cx + 6.2 * Math.cos(a), cy + 6.2 * Math.sin(a), 2.4);
+    }
+    return ring(cx, cy, 22.3, 3.8, GREEN) +
+      fillPath(beads, RED) +
+      ring(cx, cy, 12.4, 2.4, BLUE) +
+      fillPath(petals, RED) +
+      disc(cx, cy, 2.5, GREEN);
+  }
+
+  function dots(n) {
+    var out = '', i, j;
+    switch (n) {
+      case 1:
+        return bigCoin();
+      case 2:
+        return coin(30, 22, 15, GREEN) + coin(30, 58, 15, BLUE);
+      case 3:
+        return coin(16, 17, 11, BLUE) + coin(30, 40, 11, RED) + coin(44, 63, 11, GREEN);
+      case 4:
+        return coin(17.5, 23, 11.5, BLUE) + coin(42.5, 23, 11.5, GREEN) +
+          coin(17.5, 57, 11.5, GREEN) + coin(42.5, 57, 11.5, BLUE);
+      case 5:
+        return coin(15.5, 19, 10, BLUE) + coin(44.5, 19, 10, GREEN) + coin(30, 40, 10, RED) +
+          coin(15.5, 61, 10, GREEN) + coin(44.5, 61, 10, BLUE);
+      case 6:
+        return coin(17.5, 16.5, 10, GREEN) + coin(42.5, 16.5, 10, GREEN) +
+          coin(17.5, 42, 10, RED) + coin(42.5, 42, 10, RED) +
+          coin(17.5, 64, 10, RED) + coin(42.5, 64, 10, RED);
+      case 7:
+        return coin(13.5, 13.5, 8, GREEN) + coin(30, 20, 8, GREEN) + coin(46.5, 26.5, 8, GREEN) +
+          coin(19, 46.5, 8.5, RED) + coin(41, 46.5, 8.5, RED) +
+          coin(19, 66, 8.5, RED) + coin(41, 66, 8.5, RED);
+      case 8:
+        for (i = 0; i < 4; i++) {
+          out += coin(18.5, 13.6 + i * 17.6, 8.2, BLUE) + coin(41.5, 13.6 + i * 17.6, 8.2, BLUE);
+        }
+        return out;
+      case 9:
+        for (i = 0; i < 3; i++) {
+          for (j = 0; j < 3; j++) {
+            out += coin(13.2 + j * 16.8, 17 + i * 23, 7.9, [GREEN, RED, BLUE][i]);
+          }
+        }
+        return out;
+    }
+    return '';
+  }
+
+  // ---------------------------------------------------------------- 條子 (bamboo)
+
+  // Outline of one bamboo stick centred on (cx, cy): a slender stem with a
+  // knuckle joint at each end and one in the middle. deg tilts it (used by 八條).
+  function stick(cx, cy, h, w, deg) {
+    var hw = w / 2;                    // half width at the joints
+    var sw = w * 0.31;                 // half width of the stem where it meets a joint
+    var cw = w * 0.2;                  // control point: the stem waists in slightly
+    var nh = Math.min(3.2, h * 0.14);  // joint height
+    var t = h / 2, m = nh / 2, q = (t - nh + m) / 2;
+    var a = (deg || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    function p(x, y) {
+      return f(cx + x * c - y * s) + ' ' + f(cy + x * s + y * c);
+    }
+    return 'M' + p(-hw, -t) + 'L' + p(hw, -t) + 'L' + p(hw, -t + nh) + 'L' + p(sw, -t + nh) +
+      'Q' + p(cw, -q) + ' ' + p(sw, -m) + 'L' + p(hw, -m) + 'L' + p(hw, m) + 'L' + p(sw, m) +
+      'Q' + p(cw, q) + ' ' + p(sw, t - nh) + 'L' + p(hw, t - nh) + 'L' + p(hw, t) +
+      'L' + p(-hw, t) + 'L' + p(-hw, t - nh) + 'L' + p(-sw, t - nh) +
+      'Q' + p(-cw, q) + ' ' + p(-sw, m) + 'L' + p(-hw, m) + 'L' + p(-hw, -m) + 'L' + p(-sw, -m) +
+      'Q' + p(-cw, -q) + ' ' + p(-sw, -t + nh) + 'L' + p(-hw, -t + nh) + 'z';
+  }
+
+  // sticks([[cx, cy, deg?], ...]) -> one path in one paint. h and w are the painted
+  // size; the outline is inset by half the rounding stroke.
+  function sticks(list, h, w, color) {
+    var soft = 1.8, d = '', i;
+    for (i = 0; i < list.length; i++) {
+      d += stick(list[i][0], list[i][1], h - soft, w - soft, list[i][2]);
+    }
+    return softPath(d, color, soft);
+  }
+
+  // 一條: the sparrow. Built from separate patches of paint, as if carved:
+  // green head and breast, red beak, crest, legs and tail feather, blue wing.
+  function bird() {
+    return (
+      // head (with eye hole) and breast
+      '<path fill-rule="evenodd" fill="' + GREEN + '" d="' + dotPath(21, 17, 7.3) + dotPath(19.2, 15.7, 2.4) + '"/>' +
+      fillPath('M16 22C8 31 10 47 25.5 54C22.5 46 22 36 25.5 23z', GREEN) +
+      disc(19.2, 15.7, 1.2, INK) +
+      // beak and crest
+      fillPath('M14.5 13.8L5.8 18.6L14.6 21.4z', RED) +
+      line(25.4, 9.6, 26.8, 6.3, 2.4, RED) + line(28.4, 11.8, 32.6, 7.8, 2.4, RED) + line(30.2, 15.6, 35.8, 13.2, 2.4, RED) +
+      // wing, with a red band under it
+      fillPath('M30 25.5C40.5 25.5 49 35 49.5 48C38.5 48 29.5 40.5 30 25.5z', BLUE) +
+      '<path d="M28.5 45.5C32 50.5 39.5 53.5 48 53" fill="none" stroke="' + RED + '" stroke-width="2.8" stroke-linecap="round"/>' +
+      // tail feathers
+      line(35, 58.5, 33.5, 72.6, 4, GREEN) + line(41, 58, 45, 72, 4, RED) + line(47, 56.5, 52.6, 67.5, 4, GREEN) +
+      // legs
+      line(19.5, 55, 17.5, 66.5, 2.2, RED) + line(24.6, 57, 24.2, 66.5, 2.2, RED) + line(12.5, 68.4, 27.5, 68.4, 2.2, RED)
+    );
+  }
+
+  function bamboo(n) {
+    var L = 13, C = 30, R = 47;        // three columns
+    var T = 23, M = 40, U = 57;        // two tall rows (T, U) around the middle (M)
+    var a = 16, b = 40, c = 64;        // three short rows
+    switch (n) {
+      case 1:
+        return bird();
+      case 2:
+        return sticks([[C, T], [C, U]], 31, 13, GREEN);
+      case 3:
+        return sticks([[C, T], [16.5, U], [43.5, U]], 31, 12.5, GREEN);
+      case 4:
+        return sticks([[17, T], [43, T], [17, U], [43, U]], 31, 12.5, GREEN);
+      case 5:
+        return sticks([[L, T], [R, T], [L, U], [R, U]], 31, 10.5, GREEN) +
+          sticks([[C, M]], 31, 10.5, RED);
+      case 6:
+        return sticks([[L, T], [C, T], [R, T], [L, U], [C, U], [R, U]], 31, 10.5, GREEN);
+      case 7:
+        return sticks([[C, a]], 21, 10, RED) +
+          sticks([[L, b], [C, b], [R, b], [L, c], [C, c], [R, c]], 21, 10, GREEN);
+      case 8:
+        // 上 M 下 W: upright outer sticks, inner pairs leaning to meet in the middle
+        return sticks([[9.5, T], [50.5, T], [9.5, U], [50.5, U]], 31, 9, GREEN) +
+          sticks([[22.3, T, -15], [37.7, T, 15], [22.3, U, 15], [37.7, U, -15]], 28, 8.4, GREEN);
+      case 9:
+        return sticks([[L, a], [R, a], [L, b], [R, b], [L, c], [R, c]], 21, 10, GREEN) +
+          sticks([[C, a], [C, b], [C, c]], 21, 10, RED);
+    }
+    return '';
+  }
+
+  // ---------------------------------------------------------------- 萬子 (characters)
+
+  function wan(n) {
+    return glyph(NUMERALS.charAt(n - 1), 30, 21, 32, INK, 1.2) +
+      glyph('萬', 30, 57, 36, RED, 0.6);
+  }
+
+  // ---------------------------------------------------------------- honours
+
+  function honor(id) {
+    var h = HONORS[id];
+    // carved honours stand a little taller than the brush original
+    return glyph(h[0], 30, 40, 50, h[1], 1.3, 1.12);
+  }
+
+  // 白板: the blue double-line frame with an empty centre.
+  function whiteBoard() {
+    return '<rect x="9" y="9" width="42" height="62" rx="3" fill="none" stroke="' + BLUE + '" stroke-width="3.2"/>' +
+      '<rect x="15.5" y="15.5" width="29" height="49" rx="1" fill="none" stroke="' + BLUE + '" stroke-width="1.6"/>' +
+      line(11, 11, 15, 15, 1.6, BLUE) + line(49, 11, 45, 15, 1.6, BLUE) +
+      line(11, 69, 15, 65, 1.6, BLUE) + line(49, 69, 45, 65, 1.6, BLUE);
+  }
+
+  // ---------------------------------------------------------------- assembly
+
+  var SVG_OPEN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 80" width="100%" height="100%" ' +
+    'preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">';
+
+  // Suited tiles whose top-left corner is empty anyway: the index fits without shrinking the art.
+  var CORNER_FREE = { p1: 1, p2: 1, s2: 1, s3: 1, s7: 1 };
+  // Otherwise the art shrinks towards the bottom edge (centred) to clear the corner.
+  var SHRINK = 0.83;
+  var SHRINK_OPEN = '<g transform="translate(' + f(30 * (1 - SHRINK)) + ' ' + f(75 * (1 - SHRINK)) +
+    ') scale(' + SHRINK + ')">';
+
+  function face(id, withIndex) {
+    var suit = id.charAt(0);
+    var n = id.length === 2 ? id.charCodeAt(1) - 48 : 0;
+    var art, idx;
+
+    if (id.length === 2 && n >= 1 && n <= 9 && (suit === 'm' || suit === 's' || suit === 'p')) {
+      art = suit === 'm' ? wan(n) : suit === 's' ? bamboo(n) : dots(n);
+      if (withIndex) {
+        idx = glyph(String(n), 9.4, 10.4, 13.5, INK, 0.3);
+        if (!CORNER_FREE[id]) {
+          art = SHRINK_OPEN + art + '</g>';
+        }
+        art = idx + art;
+      }
+      return art;
+    }
+    if (id.length === 1) {
+      if (id === 'B') return whiteBoard();
+      if (HONORS.hasOwnProperty(id)) return honor(id);
+    }
+    return null;
+  }
+
+  // id + options -> finished string (no prototype, so ids like "toString" cannot hit inherited keys)
+  var cache = Object.create(null);
+
+  function svg(id, opts) {
+    var withIndex = !!(opts && opts.index === true);
+    var key = String(id) + (withIndex ? '|i' : '');
+    var out = cache[key];
+    if (out === undefined) {
+      var art = typeof id === 'string' ? face(id, withIndex) : null;
+      out = SVG_OPEN + (art || '') + '</svg>';
+      cache[key] = out;
+    }
+    return out;
+  }
+
+  root.MJTiles = { svg: svg };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* 麻将消消乐 — 核心规则（不碰 DOM，浏览器和 Node 都能跑）
+ *
+ * 牌的写法：
+ *   m1..m9 万   s1..s9 条   p1..p9 筒
+ *   功能牌：B 白板(万能)  Z 紅中(炸一圈)  F 發財(随机消掉几张)
+ *           E 東 / W 西 (消整行)   S 南 / N 北 (消整列)
+ *
+ * 功能牌不会随手乱掉，来路只有两条：
+ *   1. 奖励 —— 打出杠、自己一步凑出四张以上、或者连锁到第四次，就在原地留下一张；
+ *   2. 匀速补给 —— 每隔几步补牌时带一张下来，棋盘上已经攒了几张就先不补。
+ *
+ * 棋盘 grid[r][c] 里放的是对象 {t:'m3', ...}，空位是 null。r=0 是最上面一行。
+ */
+(function (root) {
+  'use strict';
+
+  var ROWS = 8, COLS = 8;
+  var SUITS = ['m', 's', 'p'];
+
+  // 计分
+  var PTS = { chow: 30, pong: 50, kongBonus: 100, blast: 10 };
+
+  var RANDOM_HITS = 8;   // 發財随机消掉的张数（不算它自己）
+
+  var DEFAULT_SPAWN = {
+    assist: 0.72,            // 新牌"照顾"旁边牌的概率，越大越容易凑成
+    startHonors: 1,          // 开局棋盘上放几张功能牌
+    dripEvery: [5, 7],       // 匀速补给：每隔 5~7 步带一张下来
+    dripCap: 3,              // 棋盘上已有这么多张功能牌，就先不补
+    floor: 8,                // 保底：补完牌后可走的组合不到这个数，就把刚补进来的牌换几张
+    floorPong: 0.5,          // 保底换牌时，有这么大的概率照着旁边的牌补一张一样的（碰最容易看见）
+    multiAt: 4,              // 自己一步凑出这么多张（不算连锁掉下来的），奖一张
+    chainAt: 4,              // 连锁到第几次，奖一张
+    drip: { B: 24, E: 14, W: 14, S: 14, N: 14, Z: 10, F: 10 },
+    rewardSmall: { B: 28, E: 15, W: 15, S: 15, N: 15, Z: 6, F: 6 },   // 一步凑出四张以上、连锁四次
+    rewardBig: { Z: 50, F: 50 }                                       // 杠
+  };
+
+  function isSuited(t) { return !!t && t.length === 2; }
+  function isWild(t) { return t === 'B'; }
+  function isHonor(t) { return !!t && t.length === 1; }
+  // 可以主动发动的功能牌
+  function isActive(t) { return t === 'F' || t === 'Z' || t === 'E' || t === 'W' || t === 'S' || t === 'N'; }
+  function T(grid, r, c) { var o = grid[r] && grid[r][c]; return o ? o.t : null; }
+
+  /* 三张牌能不能成一组：返回 'pong'（碰，三张一样）、'chow'（吃，同花色顺子，不看排列顺序）或 null。
+     白板可以顶替任何一张数牌。 */
+  function meldKind(a, b, c) {
+    if (!a || !b || !c) return null;
+    var ts = [a, b, c], s = [];
+    for (var i = 0; i < 3; i++) {
+      if (isSuited(ts[i])) s.push(ts[i]);
+      else if (!isWild(ts[i])) return null;
+    }
+    if (s.length <= 1) return 'pong';
+    var suit = s[0][0];
+    for (i = 1; i < s.length; i++) if (s[i][0] !== suit) return null;
+    var r = s.map(function (t) { return +t[1]; }).sort(function (x, y) { return x - y; });
+    if (s.length === 2) {
+      var d = r[1] - r[0];
+      return d === 0 ? 'pong' : (d <= 2 ? 'chow' : null);
+    }
+    if (r[0] === r[2]) return 'pong';
+    if (r[0] + 1 === r[1] && r[1] + 1 === r[2]) return 'chow';
+    return null;
+  }
+
+  /* 四张一样（白板可顶替）= 杠 */
+  function isKong(a, b, c, d) {
+    var ts = [a, b, c, d], base = null;
+    for (var i = 0; i < 4; i++) {
+      var t = ts[i];
+      if (!t) return false;
+      if (isWild(t)) continue;
+      if (!isSuited(t)) return false;
+      if (base && base !== t) return false;
+      base = t;
+    }
+    return true;
+  }
+
+  /* 找出棋盘上所有成组的地方。
+     返回 { windows:[{cells:[[r,c]×3], kind, dir}], kongs:[{cells:[[r,c]×4], dir, line}] } */
+  function findMelds(grid) {
+    var windows = [], kongs = [], r, c, k;
+    for (r = 0; r < ROWS; r++) {
+      for (c = 0; c + 2 < COLS; c++) {
+        k = meldKind(T(grid, r, c), T(grid, r, c + 1), T(grid, r, c + 2));
+        if (k) windows.push({ cells: [[r, c], [r, c + 1], [r, c + 2]], kind: k, dir: 'h' });
+      }
+      for (c = 0; c + 3 < COLS; c++) {
+        if (isKong(T(grid, r, c), T(grid, r, c + 1), T(grid, r, c + 2), T(grid, r, c + 3))) {
+          kongs.push({ cells: [[r, c], [r, c + 1], [r, c + 2], [r, c + 3]], dir: 'h', line: r });
+        }
+      }
+    }
+    for (c = 0; c < COLS; c++) {
+      for (r = 0; r + 2 < ROWS; r++) {
+        k = meldKind(T(grid, r, c), T(grid, r + 1, c), T(grid, r + 2, c));
+        if (k) windows.push({ cells: [[r, c], [r + 1, c], [r + 2, c]], kind: k, dir: 'v' });
+      }
+      for (r = 0; r + 3 < ROWS; r++) {
+        if (isKong(T(grid, r, c), T(grid, r + 1, c), T(grid, r + 2, c), T(grid, r + 3, c))) {
+          kongs.push({ cells: [[r, c], [r + 1, c], [r + 2, c], [r + 3, c]], dir: 'v', line: c });
+        }
+      }
+    }
+    // 连着五张一样会被扫成两个杠，同一条线只算一次
+    var seen = {};
+    kongs = kongs.filter(function (g) {
+      var key = g.dir + g.line;
+      if (seen[key]) return false;
+      seen[key] = true;
+      return true;
+    });
+    return { windows: windows, kongs: kongs };
+  }
+
+  function hasMeld(grid) {
+    var r, c;
+    for (r = 0; r < ROWS; r++) for (c = 0; c + 2 < COLS; c++) {
+      if (meldKind(T(grid, r, c), T(grid, r, c + 1), T(grid, r, c + 2))) return true;
+    }
+    for (c = 0; c < COLS; c++) for (r = 0; r + 2 < ROWS; r++) {
+      if (meldKind(T(grid, r, c), T(grid, r + 1, c), T(grid, r + 2, c))) return true;
+    }
+    return false;
+  }
+
+  /* 功能牌的波及范围。
+     發財是随机的：要传 grid 和 rng，taken 是这一轮已经要消的格子（{ 'r,c': … }），不会重复挑。 */
+  function effectCells(t, r, c, grid, rng, taken) {
+    var out = [], i, j;
+    if (t === 'Z') {
+      for (i = r - 1; i <= r + 1; i++) for (j = c - 1; j <= c + 1; j++) {
+        if (i >= 0 && i < ROWS && j >= 0 && j < COLS) out.push([i, j]);
+      }
+    } else if (t === 'E' || t === 'W') {
+      for (j = 0; j < COLS; j++) out.push([r, j]);
+    } else if (t === 'S' || t === 'N') {
+      for (i = 0; i < ROWS; i++) out.push([i, c]);
+    } else if (t === 'F') {
+      out.push([r, c]);
+      var pool = [];
+      for (i = 0; i < ROWS; i++) for (j = 0; j < COLS; j++) {
+        if ((i === r && j === c) || (taken && taken[i + ',' + j])) continue;
+        if (!grid || T(grid, i, j)) pool.push([i, j]);
+      }
+      rng = rng || Math.random;
+      for (var n = 0; n < RANDOM_HITS && pool.length; n++) {
+        out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+      }
+    }
+    return out;
+  }
+
+  function swapCells(grid, a, b) {
+    var x = grid[a[0]][a[1]];
+    grid[a[0]][a[1]] = grid[b[0]][b[1]];
+    grid[b[0]][b[1]] = x;
+  }
+
+  /* 所有能走的交换。kind: 'meld' 换完能成组；'honor' 其中一张是可发动的功能牌 */
+  function findMoves(grid) {
+    var moves = [], r, c, d, a, b, ta, tb;
+    var dirs = [[0, 1], [1, 0]];
+    for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) for (d = 0; d < 2; d++) {
+      var r2 = r + dirs[d][0], c2 = c + dirs[d][1];
+      if (r2 >= ROWS || c2 >= COLS) continue;
+      a = [r, c]; b = [r2, c2];
+      ta = T(grid, r, c); tb = T(grid, r2, c2);
+      if (!ta || !tb) continue;
+      if (isActive(ta) || isActive(tb)) { moves.push({ a: a, b: b, kind: 'honor' }); continue; }
+      if (ta === tb) continue;
+      swapCells(grid, a, b);
+      var ok = hasMeld(grid);
+      swapCells(grid, a, b);
+      if (ok) moves.push({ a: a, b: b, kind: 'meld' });
+    }
+    return moves;
+  }
+
+  function pickWeighted(weights, rng) {
+    var total = 0, k;
+    for (k in weights) total += weights[k];
+    var x = rng() * total;
+    for (k in weights) { x -= weights[k]; if (x < 0) return k; }
+    return k;
+  }
+
+  function randomSuited(rng) {
+    return SUITS[Math.floor(rng() * 3)] + (1 + Math.floor(rng() * 9));
+  }
+
+  /* 给 (r,c) 这个空位挑一张新的数牌。有一定概率挑一张和旁边的牌"有缘"的（同花色、点数相近），
+     这样 27 种数牌铺在 8×8 上也总有牌可凑。 */
+  function spawnType(grid, r, c, rng, cfg) {
+    cfg = cfg || DEFAULT_SPAWN;
+    if (rng() < cfg.assist) {
+      var near = [], offs = [[0, -1], [0, 1], [1, 0], [-1, 0], [0, -2], [0, 2], [2, 0], [1, -1], [1, 1]];
+      for (var i = 0; i < offs.length; i++) {
+        var t = T(grid, r + offs[i][0], c + offs[i][1]);
+        if (isSuited(t)) near.push(t);
+      }
+      if (near.length) {
+        var n = near[Math.floor(rng() * near.length)];
+        var rank = +n[1] + Math.floor(rng() * 5) - 2;
+        if (rank < 1) rank = 1 + Math.floor(rng() * 3);
+        if (rank > 9) rank = 9 - Math.floor(rng() * 3);
+        return n[0] + rank;
+      }
+    }
+    return randomSuited(rng);
+  }
+
+  var uid = 1;
+  function makeTile(t) { return { t: t, id: uid++ }; }
+
+  function countHonors(grid) {
+    var n = 0;
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) if (isHonor(T(grid, r, c))) n++;
+    return n;
+  }
+
+  /* 匀速补给的节拍器：count 是距上次补给走了几步，next 是走到第几步该补 */
+  function newPacer(rng, cfg) {
+    cfg = cfg || DEFAULT_SPAWN;
+    var lo = cfg.dripEvery[0], hi = cfg.dripEvery[1];
+    return { count: 0, next: lo + Math.floor(rng() * (hi - lo + 1)) };
+  }
+
+  /* 开局铺牌：不能一上来就有成组的，而且至少要有几步可走 */
+  function newGrid(rng, cfg) {
+    cfg = cfg || DEFAULT_SPAWN;
+    for (var attempt = 0; attempt < 200; attempt++) {
+      var grid = [], r, c, i;
+      for (r = 0; r < ROWS; r++) { grid.push([]); for (c = 0; c < COLS; c++) grid[r].push(null); }
+      for (r = ROWS - 1; r >= 0; r--) for (c = 0; c < COLS; c++) {
+        var t = null;
+        for (var tries = 0; tries < 30; tries++) {
+          t = tries < 20 ? spawnType(grid, r, c, rng, cfg) : randomSuited(rng);
+          grid[r][c] = { t: t };
+          var bad =
+            (c >= 2 && meldKind(T(grid, r, c - 2), T(grid, r, c - 1), t)) ||
+            (r + 2 < ROWS && meldKind(t, T(grid, r + 1, c), T(grid, r + 2, c)));
+          if (!bad) break;
+        }
+        grid[r][c] = makeTile(t);
+      }
+      for (i = 0; i < (cfg.startHonors || 0); i++) {
+        r = Math.floor(rng() * ROWS); c = Math.floor(rng() * COLS);
+        if (isSuited(T(grid, r, c))) grid[r][c] = makeTile(pickWeighted(cfg.drip, rng));
+      }
+      if (!hasMeld(grid) && findMoves(grid).filter(function (m) { return m.kind === 'meld'; }).length >= 4) return grid;
+    }
+    return grid;
+  }
+
+  /* 没牌可走时洗牌：原来的牌打乱重排 */
+  function shuffleGrid(grid, rng, cfg) {
+    var tiles = [], r, c, i;
+    for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) if (grid[r][c]) tiles.push(grid[r][c]);
+    for (var attempt = 0; attempt < 300; attempt++) {
+      for (i = tiles.length - 1; i > 0; i--) {
+        var j = Math.floor(rng() * (i + 1)), x = tiles[i]; tiles[i] = tiles[j]; tiles[j] = x;
+      }
+      i = 0;
+      for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) grid[r][c] = tiles[i++] || null;
+      if (!hasMeld(grid) && findMoves(grid).length >= (attempt < 200 ? 3 : 1)) return true;
+    }
+    // 实在排不出来就换一副新牌
+    var fresh = newGrid(rng, cfg);
+    for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) grid[r][c] = fresh[r][c];
+    return false;
+  }
+
+  /* 掉落 + 补牌。返回每张牌的落点 [{tile, r, c, fromR, isNew}]，fromR 可以是负数（从棋盘上方掉下来）。
+     dripType：这一次补牌里带一张这种功能牌下来（没有就传 null）。 */
+  function gravity(grid, rng, cfg, dripType) {
+    var drops = [], fresh = [], c, r;
+    for (c = 0; c < COLS; c++) {
+      var write = ROWS - 1;
+      for (r = ROWS - 1; r >= 0; r--) {
+        var o = grid[r][c];
+        if (!o) continue;
+        if (r !== write) {
+          grid[write][c] = o; grid[r][c] = null;
+          drops.push({ tile: o, r: write, c: c, fromR: r, isNew: false });
+        }
+        write--;
+      }
+      var missing = write + 1;
+      for (r = write; r >= 0; r--) {
+        var tile = makeTile(spawnType(grid, r, c, rng, cfg));
+        grid[r][c] = tile;
+        var d = { tile: tile, r: r, c: c, fromR: r - missing, isNew: true };
+        drops.push(d); fresh.push(d);
+      }
+    }
+    if (dripType && fresh.length) {
+      var pick = fresh[Math.floor(rng() * fresh.length)];
+      pick.tile.t = dripType;
+      pick.drip = true;
+    }
+    if (cfg && cfg.floor) keepFloor(grid, fresh, rng, cfg);
+    return drops;
+  }
+
+  function countMeldMoves(grid) {
+    var n = 0, moves = findMoves(grid);
+    for (var i = 0; i < moves.length; i++) if (moves[i].kind === 'meld') n++;
+    return n;
+  }
+
+  /* 保底。27 种牌铺在 8×8 上，光靠随机补牌，可走的组合会越打越少。
+     所以每次补完牌、棋盘已经稳定（没有当场成组的）时数一下：不到 cfg.floor 手，
+     就把刚补进来、还没落下的数牌换几张，直到够数。
+     只接受"多出一手可走"的换法；换完当场就成组的不要，免得凭空送连锁。 */
+  function keepFloor(grid, fresh, rng, cfg) {
+    var pool = fresh.filter(function (d) { return isSuited(d.tile.t); });
+    if (!pool.length || hasMeld(grid)) return 0;
+    var count = countMeldMoves(grid), changed = 0;
+    var around = [[0, -1], [0, 1], [1, 0], [-1, 0], [0, -2], [0, 2], [2, 0], [-2, 0], [1, -1], [1, 1], [-1, -1], [-1, 1]];
+    var sure = Object.assign({}, cfg, { assist: 1 });
+    for (var tries = 0; tries < 48 && count < cfg.floor; tries++) {
+      var d = pool[Math.floor(rng() * pool.length)], old = d.tile.t, next = null;
+      if (rng() < (cfg.floorPong || 0)) {
+        var near = [];
+        for (var i = 0; i < around.length; i++) {
+          var t = T(grid, d.r + around[i][0], d.c + around[i][1]);
+          if (isSuited(t)) near.push(t);
+        }
+        if (near.length) next = near[Math.floor(rng() * near.length)];
+      }
+      if (!next) next = spawnType(grid, d.r, d.c, rng, sure);
+      if (next === old) continue;
+      d.tile.t = next;
+      var now = hasMeld(grid) ? -1 : countMeldMoves(grid);
+      if (now > count) { count = now; changed++; } else d.tile.t = old;
+    }
+    return changed;
+  }
+
+  function locate(grid, tile) {
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) if (grid[r][c] === tile) return [r, c];
+    return null;
+  }
+
+  var noop = function () {};
+
+  /* 一步棋之后的完整结算：发动功能牌 → 消除 → 发奖励 → 掉落 → 连锁，直到棋盘稳定。
+     state: { grid, rng, spawn, pacer }。activate: 要发动的功能牌对象数组（可空）。
+     hooks: onClear / onReward / onFall，都可以返回 Promise，用来播动画。
+     返回 { score, chain, kongs, cleared, melds, rewards, drips } */
+  async function resolve(state, activate, hooks) {
+    var grid = state.grid, rng = state.rng || Math.random, cfg = state.spawn || DEFAULT_SPAWN;
+    hooks = hooks || {};
+    var onClear = hooks.onClear || noop, onFall = hooks.onFall || noop, onReward = hooks.onReward || noop;
+    var result = { score: 0, chain: 0, kongs: 0, cleared: 0, melds: 0, rewards: 0, drips: 0 };
+
+    // 匀速补给：到点了，而且棋盘上功能牌不多，这一步的第一次补牌就带一张下来
+    var pacer = state.pacer || (state.pacer = newPacer(rng, cfg));
+    var dripType = null;
+    pacer.count++;
+    if (pacer.count >= pacer.next && countHonors(grid) < cfg.dripCap) {
+      dripType = pickWeighted(cfg.drip, rng);
+      var fresh = newPacer(rng, cfg);
+      pacer.count = 0; pacer.next = fresh.next;
+    }
+
+    var seeds = [];
+    (activate || []).forEach(function (o) {
+      var p = locate(grid, o);
+      if (p && isActive(o.t)) seeds.push(p);
+    });
+
+    var chainRewarded = false;
+    for (var guard = 0; guard < 60; guard++) {
+      var clear = {}, events = [], pts = 0, meldCells = {}, meldCount = 0, reward = null, key;
+      var add = function (cell) { clear[cell[0] + ',' + cell[1]] = cell; };
+
+      if (seeds.length) {
+        seeds.forEach(add);
+        seeds = [];
+      } else {
+        var m = findMelds(grid);
+        if (!m.windows.length) break;
+        m.windows.forEach(function (w) {
+          w.cells.forEach(function (cell) {
+            add(cell);
+            var k = cell[0] + ',' + cell[1];
+            if (!meldCells[k]) { meldCells[k] = 1; meldCount++; }
+          });
+          pts += PTS[w.kind];
+          result.melds++;
+          events.push({ kind: w.kind, cells: w.cells, dir: w.dir, pts: PTS[w.kind] });
+        });
+        m.kongs.forEach(function (g) {
+          pts += PTS.kongBonus;
+          result.kongs++;
+          events.push({ kind: 'kong', cells: g.cells, dir: g.dir, line: g.line, pts: PTS.kongBonus });
+          // 杠：横着杠清整行，竖着杠清整列
+          for (var k = 0; k < (g.dir === 'h' ? COLS : ROWS); k++) add(g.dir === 'h' ? [g.line, k] : [k, g.line]);
+        });
+
+        // 奖励：杠给大的（紅中或發財）；自己一步凑出四张以上，或者连锁到第四次，给小的。每一轮最多一张。
+        if (m.kongs.length) {
+          reward = { cell: m.kongs[0].cells[1], t: pickWeighted(cfg.rewardBig, rng), why: 'kong' };
+        } else if (meldCount >= cfg.multiAt && result.chain === 0) {
+          reward = { cell: m.windows[0].cells[1], t: pickWeighted(cfg.rewardSmall, rng), why: 'multi' };
+        } else if (result.chain === cfg.chainAt - 1 && !chainRewarded) {
+          reward = { cell: m.windows[0].cells[1], t: pickWeighted(cfg.rewardSmall, rng), why: 'chain' };
+          chainRewarded = true;
+        }
+      }
+
+      // 被波及的功能牌会接着发动
+      var fired = {}, grew = true;
+      while (grew) {
+        grew = false;
+        for (key in clear) {
+          if (fired[key]) continue;
+          var cell = clear[key], t = T(grid, cell[0], cell[1]);
+          if (isActive(t)) {
+            fired[key] = true; grew = true;
+            var hit = effectCells(t, cell[0], cell[1], grid, rng, clear);
+            events.push({ kind: 'fx', t: t, r: cell[0], c: cell[1], cells: hit });
+            hit.forEach(add);
+          }
+        }
+      }
+
+      var cells = [];
+      for (key in clear) {
+        if (!T(grid, clear[key][0], clear[key][1])) continue;
+        cells.push(clear[key]);
+        if (!meldCells[key]) pts += PTS.blast;
+      }
+      if (!cells.length) break;
+
+      result.chain++;
+      pts *= result.chain;
+      result.score += pts;
+      result.cleared += cells.length;
+      await onClear({ cells: cells, events: events, chain: result.chain, pts: pts, reward: reward });
+      cells.forEach(function (cell) { grid[cell[0]][cell[1]] = null; });
+
+      if (reward) {
+        var tile = makeTile(reward.t);
+        grid[reward.cell[0]][reward.cell[1]] = tile;
+        result.rewards++;
+        await onReward({ tile: tile, r: reward.cell[0], c: reward.cell[1], why: reward.why });
+      }
+
+      var drops = gravity(grid, rng, cfg, dripType);
+      if (dripType) { result.drips++; dripType = null; }
+      await onFall(drops);
+    }
+    return result;
+  }
+
+  root.MJCore = {
+    ROWS: ROWS, COLS: COLS, PTS: PTS, DEFAULT_SPAWN: DEFAULT_SPAWN, RANDOM_HITS: RANDOM_HITS,
+    isSuited: isSuited, isWild: isWild, isHonor: isHonor, isActive: isActive,
+    meldKind: meldKind, isKong: isKong, findMelds: findMelds, hasMeld: hasMeld,
+    effectCells: effectCells, swapCells: swapCells, findMoves: findMoves,
+    spawnType: spawnType, makeTile: makeTile, countHonors: countHonors, newPacer: newPacer,
+    countMeldMoves: countMeldMoves, keepFloor: keepFloor,
+    newGrid: newGrid, shuffleGrid: shuffleGrid, gravity: gravity, locate: locate, resolve: resolve
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* 麻将消消乐 — 界面文字的中英对照。
+ *
+ * 页面里写死的中文是原文；带 data-i18n="键" 的元素切到英文时换成 EN_STATIC 里的内容（可以带标签），
+ * 切回中文时恢复原文。带 data-i18n-aria 的换的是 aria-label。
+ * game.js 里拼出来的句子走 STR，两种语言各一份，{0} {1} 是填空。
+ * 牌面上的字、棋盘上盖的"吃 碰 杠"印、报牌语音，两种语言下都是中文，不翻。
+ */
+(function (root) {
+  'use strict';
+
+  var EN_STATIC = {
+    'bar.hint': 'Hint',
+    'bar.help': 'Rules',
+    'bar.menu': 'Menu',
+    'bar.aria': 'Actions',
+    'hud.aria': 'Score',
+    'board.aria': 'Board, 8 rows by 8 columns. Arrow keys move, Enter picks a tile, then an arrow key swaps it.',
+
+    'legend.title': 'Power tiles',
+    'legend.B': '<b>White</b>Wild',
+    'legend.F': '<b>Green</b>Random 8',
+    'legend.Z': '<b>Red</b>Blast',
+    'legend.EW': '<b>East, West</b>Row',
+    'legend.SN': '<b>South, North</b>Column',
+    'legend.keys': '<kbd>Arrows</kbd> move　<kbd>Enter</kbd> pick, then an arrow to swap',
+
+    'close': 'Close',
+    'help.title': 'How to play',
+    'help.lead': 'Drag a tile, or tap two neighbouring tiles, to swap them. If the swap leaves <strong>three in a line, across or down</strong>, that makes a set and they clear.',
+    'help.chow': '<b>Chow</b>Three in sequence in one suit, in any order.',
+    'help.pong': '<b>Pung</b>Three identical tiles.',
+    'help.kong': '<b>Kong</b>Four identical tiles in a line. Clears the whole row, or the whole column if it stands upright.',
+    'help.kongPts': '+100 more',
+    'help.chain': '<b>Chains</b>　When falling tiles form new sets, the second clear scores ×2, the third ×3, and so on.',
+    'help.power': 'Power tiles',
+    'help.powerHow': 'Tiles with a gold face can be fired: drag one, or tap it twice.',
+    'help.F': '<b>Green Dragon</b>Clears 8 random tiles.',
+    'help.Z': '<b>Red Dragon</b>Blasts the tiles around it.',
+    'help.EW': '<b>East, West</b>Clear their whole row.',
+    'help.SN': '<b>South, North</b>Clear their whole column.',
+    'help.B': '<b>White Dragon</b>Wild. It stands in for any numbered tile. No need to fire it: just line it up in a set.',
+    'help.note': 'Power tiles caught in a blast or a sweep fire too. Each extra tile cleared scores +10.',
+    'help.earn': '<b>Earning power tiles</b>　A Kong leaves a Red or Green Dragon where it was made. Lining up four or more tiles in one move, or reaching a fourth chain, also leaves one. On top of that, one drops in with the new tiles every five to seven moves.',
+    'help.modes': 'Two ways to play',
+    'help.solo': '<b>Solo levels</b>　20 moves per level. Reach the target score to clear it; each unused move is worth 50 points.',
+    'help.vs': '<b>Pass and play</b>　2 to 4 players share one device, seated East, South, West, North. A Kong earns another move. Highest score after the last round wins.',
+    'help.ok': 'Got it',
+
+    'menu.title': 'Menu',
+    'menu.solo': 'Solo levels',
+    'menu.soloText': '20 moves per level; reach the target to clear it. ',
+    'menu.startSolo': 'Start from level 1',
+    'menu.vs': 'Pass and play',
+    'menu.vsText': 'Take turns on one device. A Kong earns another move.',
+    'menu.players': 'Players',
+    'menu.p2': '2', 'menu.p3': '3', 'menu.p4': '4',
+    'menu.rounds': 'Rounds',
+    'menu.r6': '6', 'menu.r8': '8', 'menu.r12': '12',
+    'menu.startVs': 'Start match',
+    'menu.settings': 'Settings',
+    'menu.lang': 'Language',
+    'menu.sound': 'Sound effects',
+    'menu.voice': 'Spoken calls in Chinese (吃 碰 杠 胡)',
+    'menu.index': 'Numbers on tile corners',
+    'menu.back': 'Back to the game',
+    'result.ok': 'Continue'
+  };
+
+  var STR = {
+    zh: {
+      seats: ['东家', '南家', '西家', '北家'],
+      honor: { B: '白板', F: '發財', Z: '紅中', E: '東風', W: '西風', S: '南風', N: '北風' },
+      listJoin: '、',
+
+      'hud.level': '关卡',
+      'hud.levelValue': '第{b}关',
+      'hud.score': '得分 / 过关分',
+      'hud.meter': '过关进度',
+      'hud.moves': '剩余步数',
+      'vs.turn': '轮到{b}',
+      'vs.round': '第 {0} / {1} 圈',
+      'chain': '连锁',
+
+      'say.chow': '吃', 'say.pong': '碰', 'say.kong': '杠',
+      'say.reward': '奖一张{0}',
+      'say.score': '得 {0} 分',
+      'say.sep': '，',
+
+      'reward.kong': '杠！奖一张{0}',
+      'reward.multi': '一步四张，奖一张{0}',
+      'reward.chain': '连锁四次，奖一张{0}',
+      'toast.kongAgain': '杠！{0}再走一步',
+      'toast.shuffle': '没牌可凑了，洗牌',
+
+      'res.level': '第 {0} 关',
+      'res.clear': '胡了',
+      'res.levelScore': '本关得分',
+      'res.movesBonus': '剩余步数 {0} × {1}',
+      'res.total': '累计',
+      'res.next': '下一关要 {0} 分。',
+      'res.goNext': '进第 {0} 关',
+      'res.out': '步数用完了',
+      'res.short': '离过关还差 {0} 分。',
+      'res.runTotal': '这一局累计',
+      'res.newBest': '新的最高纪录',
+      'res.best': '最高纪录',
+      'res.again': '再来一局',
+      'res.roundsDone': '{0} 圈打完',
+      'res.tie': '{0}打平',
+      'res.wins': '{0}赢了',
+      'res.rematch': '再战一局',
+
+      'menu.best': '最高纪录 {0} 分（打到第 {1} 关）。',
+      'menu.noVoice': '这台设备没有中文语音，报牌听不到。'
+    },
+    en: {
+      seats: ['East', 'South', 'West', 'North'],
+      honor: { B: 'White Dragon', F: 'Green Dragon', Z: 'Red Dragon', E: 'East Wind', W: 'West Wind', S: 'South Wind', N: 'North Wind' },
+      listJoin: ', ',
+
+      'hud.level': 'Level',
+      'hud.levelValue': '{b}',
+      'hud.score': 'Score / Target',
+      'hud.meter': 'Progress to target',
+      'hud.moves': 'Moves left',
+      'vs.turn': '{b} to play',
+      'vs.round': 'Round {0} / {1}',
+      'chain': 'Chain',
+
+      'say.chow': 'Chow', 'say.pong': 'Pung', 'say.kong': 'Kong',
+      'say.reward': 'bonus tile {0}',
+      'say.score': '{0} points',
+      'say.sep': ': ',
+
+      'reward.kong': 'Kong! Bonus tile: {0}',
+      'reward.multi': 'Four in one move. Bonus tile: {0}',
+      'reward.chain': 'Fourth chain. Bonus tile: {0}',
+      'toast.kongAgain': 'Kong! {0} goes again',
+      'toast.shuffle': 'No moves left. Shuffling',
+
+      'res.level': 'Level {0}',
+      'res.clear': 'Level clear',
+      'res.levelScore': 'Level score',
+      'res.movesBonus': 'Moves left {0} × {1}',
+      'res.total': 'Total',
+      'res.next': 'The next level needs {0} points.',
+      'res.goNext': 'On to level {0}',
+      'res.out': 'Out of moves',
+      'res.short': '{0} points short of the target.',
+      'res.runTotal': 'Total for this run',
+      'res.newBest': 'New best',
+      'res.best': 'Best',
+      'res.again': 'Play again',
+      'res.roundsDone': '{0} rounds played',
+      'res.tie': '{0} tie',
+      'res.wins': '{0} wins',
+      'res.rematch': 'Rematch',
+
+      'menu.best': 'Best: {0} points (reached level {1}).',
+      'menu.noVoice': 'This device has no Chinese voice, so the calls stay silent.'
+    }
+  };
+
+  root.MJI18N = { EN_STATIC: EN_STATIC, STR: STR };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* 麻将消消乐 — 界面、操作、动画、计分。规则本身在 core.js，牌面在 tiles.js。 */
+(function () {
+  'use strict';
+
+  var C = window.MJCore;
+  var ROWS = C.ROWS, COLS = C.COLS;
+  var $ = function (s) { return document.querySelector(s); };
+
+  var boardEl = $('#board'), tilesEl = $('#tiles'), fxEl = $('#fx'), hudEl = $('#hud');
+  var toastEl = $('#toast'), liveEl = $('#live'), tableEl = $('#table');
+  var appEl = $('#app'), barEl = $('.bar'), legendEl = $('.legend');
+
+  var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var DUR = reduceMotion
+    ? { swap: 90, clear: 140, fall: 140 }
+    : { swap: 170, clear: 300, fall: 330 };
+  var rootStyle = document.documentElement.style;
+  rootStyle.setProperty('--swap', DUR.swap + 'ms');
+  rootStyle.setProperty('--clear', DUR.clear + 'ms');
+  rootStyle.setProperty('--fall', DUR.fall + 'ms');
+
+  var SOLO_MOVES = 20;
+  var MOVE_BONUS = 50;
+  function targetFor(level) { return 1500 + 300 * (level - 1); }
+
+  var SUIT_NAME = { m: '万', s: '条', p: '筒' };
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  /* ---------- 本机存储（没有也照常玩） ---------- */
+  function load(key) {
+    try { var s = localStorage.getItem(key); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  }
+  function store(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* 存不了就算了 */ }
+  }
+
+  // 浏览器的语言里只要有中文就默认中文，否则默认英文；菜单里随时能换
+  function detectLang() {
+    var ls = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'zh'];
+    for (var i = 0; i < ls.length; i++) if (/^zh/i.test(ls[i])) return 'zh';
+    return 'en';
+  }
+  var settings = Object.assign({ sound: true, voice: true, index: false, lang: detectLang() }, load('mjxxl.settings') || {});
+  if (settings.lang !== 'en') settings.lang = 'zh';
+
+  /* ---------- 中英文字（字典在 i18n.js） ---------- */
+  var I18N = window.MJI18N;
+  function L() { return I18N.STR[settings.lang] || I18N.STR.zh; }
+  function t(key, a, b) {
+    var str = L()[key];
+    if (str == null) str = I18N.STR.zh[key];
+    return String(str).replace('{0}', a).replace('{1}', b);
+  }
+  function seatName(i) { return L().seats[i]; }
+  function honorName(tile) { return L().honor[tile]; }
+  var best = load('mjxxl.best') || { score: 0, level: 0 };
+
+  /* ---------- 牌面 ---------- */
+  function fallbackFace(t) {
+    var label = C.isSuited(t) ? t[1] : ({ B: '白', F: '發', Z: '中', E: '東', W: '西', S: '南', N: '北' })[t];
+    var color = t[0] === 'm' || t === 'Z' ? '#c3272b' : (t[0] === 's' || t === 'F' ? '#0d7a45' : '#1d3f8f');
+    var sub = C.isSuited(t) ? '<text x="30" y="68" font-size="20" text-anchor="middle" fill="' + color + '">' + SUIT_NAME[t[0]] + '</text>' : '';
+    return '<svg viewBox="0 0 60 80" width="100%" height="100%" aria-hidden="true"><text x="30" y="' + (sub ? 40 : 52) +
+      '" font-size="34" font-weight="700" text-anchor="middle" fill="' + color + '">' + label + '</text>' + sub + '</svg>';
+  }
+  function face(t) {
+    if (window.MJTiles && window.MJTiles.svg) {
+      var s = window.MJTiles.svg(t, { index: !!settings.index });
+      if (s) return s;
+    }
+    return fallbackFace(t);
+  }
+  function fillMinis() {
+    var minis = document.querySelectorAll('.mini[data-tile]');
+    for (var i = 0; i < minis.length; i++) minis[i].innerHTML = face(minis[i].getAttribute('data-tile'));
+    for (i = 0; i < minis.length; i++) {
+      var t = minis[i].getAttribute('data-tile');
+      minis[i].classList.toggle('is-active', C.isActive(t));
+      minis[i].classList.toggle('is-wild', t === 'B');
+    }
+  }
+  // 小牌（计分牌上的座位、换人横幅里用）
+  var SEAT_TILE = ['E', 'S', 'W', 'N'];
+  function miniHtml(t) { return '<span class="mini" aria-hidden="true">' + face(t) + '</span>'; }
+
+  /* ---------- 声音：现场合成，不带音频文件 ---------- */
+  var ac = null;
+  function audio() {
+    if (!settings.sound) return null;
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { ac = null; }
+    return ac;
+  }
+  function tone(freq, dur, type, gain, delay) {
+    var a = audio(); if (!a) return;
+    var t0 = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain || 0.07, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function noise(dur, freq, gain, delay) {
+    var a = audio(); if (!a) return;
+    var t0 = a.currentTime + (delay || 0);
+    var len = Math.max(1, Math.floor(a.sampleRate * dur));
+    var buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = a.createBufferSource(); src.buffer = buf;
+    var f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2;
+    var g = a.createGain(); g.gain.value = gain || 0.2;
+    src.connect(f); f.connect(g); g.connect(a.destination);
+    src.start(t0);
+  }
+  var SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
+  function sfx(name, n) {
+    if (!settings.sound) return;
+    if (name === 'tick') noise(0.03, 3200, 0.25);
+    else if (name === 'swap') { noise(0.04, 2400, 0.3); noise(0.04, 1800, 0.2, 0.06); }
+    else if (name === 'bad') tone(150, 0.14, 'square', 0.04);
+    else if (name === 'clear') {
+      var f = SCALE[Math.min(SCALE.length - 1, (n || 1) - 1)];
+      tone(f, 0.22, 'triangle', 0.09); tone(f * 1.5, 0.28, 'sine', 0.05, 0.05); noise(0.05, 2600, 0.25);
+    }
+    else if (name === 'blast') { noise(0.35, 300, 0.6); tone(90, 0.3, 'sine', 0.15); }
+    else if (name === 'kong') { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.25, 'triangle', 0.09, i * 0.07); }); }
+    else if (name === 'land') noise(0.04, 1400, 0.18);
+    else if (name === 'reward') { [1047, 1568].forEach(function (f, i) { tone(f, 0.3, 'sine', 0.08, i * 0.09); }); }
+    else if (name === 'win') { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.35, 'triangle', 0.09, i * 0.11); }); }
+    else if (name === 'lose') { [392, 330, 262].forEach(function (f, i) { tone(f, 0.4, 'sine', 0.08, i * 0.18); }); }
+  }
+
+  /* ---------- 报牌语音：吃、碰、杠、胡。界面是哪种语言，喊的都是中文 ----------
+     先用设备自带的中文语音（浏览器的 speechSynthesis，离线也能用，没有延迟）；
+     设备上没有中文语音、而页面又开在 Claude 里时，退一步用 Claude 的朗读。两样都没有就不出声。 */
+  var VOICE_TEXT = { chow: '吃', pong: '碰', kong: '杠', hu: '胡了' };
+  var synth = null, zhVoice = null, voicesKnown = false, cloudTts = null, voicePrimed = false;
+  try { synth = window.speechSynthesis || null; } catch (e) { synth = null; }
+  function zhRank(v) {
+    var l = String(v.lang || '').toLowerCase().replace(/_/g, '-');
+    if (l === 'zh-cn' || l.indexOf('zh-hans') === 0 || l.indexOf('cmn-hans') === 0) return 4;   // 普通话，大陆口音
+    if (l === 'zh' || l.indexOf('cmn') === 0) return 3;
+    if (l === 'zh-tw' || l.indexOf('zh-hant-tw') === 0) return 2;                                // 国语
+    if (l.indexOf('zh') === 0 || l.indexOf('yue') === 0) return 1;                               // 粤语等
+    return 0;
+  }
+  function pickVoice() {
+    if (!synth) return;
+    var list = [];
+    try { list = synth.getVoices() || []; } catch (e) { list = []; }
+    voicesKnown = list.length > 0;
+    var bestRank = 0;
+    zhVoice = null;
+    list.forEach(function (v) {
+      var r = zhRank(v) * 2 + (v.localService ? 1 : 0);   // 同样的口音，先用装在本机的
+      if (zhRank(v) && r > bestRank) { bestRank = r; zhVoice = v; }
+    });
+  }
+  pickVoice();
+  if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', pickVoice);
+  // 有的浏览器（安卓上常见）不给语音清单，但按语言念得出来，所以清单是空的时候也试一试
+  function localVoiceReady() { return !!synth && (!!zhVoice || !voicesKnown); }
+  function voiceAvailable() { return localVoiceReady() || !!cloudTts; }
+  // 苹果的浏览器要先在手指点下去的那一刻"开过口"，后面动画里的报牌才放得出来
+  function primeVoice() {
+    if (voicePrimed || !settings.voice || !synth) return;
+    voicePrimed = true;
+    try {
+      var u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0; u.lang = 'zh-CN';
+      synth.speak(u);
+    } catch (e) { /* 开不了口就算了 */ }
+  }
+  function say(kind) {
+    var text = VOICE_TEXT[kind];
+    if (!settings.voice || !text) return;
+    if (localVoiceReady()) {
+      try {
+        if (synth.speaking || synth.pending) synth.cancel();   // 连锁来得快，新的一声顶掉旧的
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = zhVoice ? zhVoice.lang : 'zh-CN';
+        if (zhVoice) { try { u.voice = zhVoice; } catch (e) { /* 指定不了就让浏览器按语言自己挑 */ } }
+        u.rate = 1.1; u.pitch = 1.05; u.volume = 1;
+        synth.speak(u);
+      } catch (e) { /* 念不出来不影响玩 */ }
+    } else if (cloudTts) {
+      try { cloudTts.speak(text, { language: 'zh', rate: 1.2 }).catch(function () {}); } catch (e) { /* 同上 */ }
+    }
+  }
+  if (window.claude && typeof window.claude.use === 'function') {
+    try {
+      window.claude.use('tts').then(function (tts) { cloudTts = tts || null; }, function () { cloudTts = null; });
+    } catch (e) { cloudTts = null; }
+  }
+  window.addEventListener('pointerdown', primeVoice, true);
+  window.addEventListener('keydown', primeVoice, true);
+
+  /* ---------- 牌局状态 ---------- */
+  var state = { grid: null, rng: Math.random, spawn: C.DEFAULT_SPAWN };
+  var game = null;     // {mode:'solo', level, total, levelScore, movesLeft, target} 或 {mode:'vs', players:[{score}], turn, round, rounds}
+  var busy = false;
+  var sel = null;      // 选中的格子 [r,c]
+  var cursor = [3, 3]; // 键盘光标
+  var hintTimer = null;
+  var cw = 44, ch = 58;
+
+  function serialize() {
+    return {
+      v: 1, game: game, pacer: state.pacer,
+      grid: state.grid.map(function (row) { return row.map(function (o) { return o ? o.t : null; }); })
+    };
+  }
+  function save() { store('mjxxl.save', serialize()); }
+
+  var VALID = /^([msp][1-9]|[BFZEWSN])$/;
+  function restore(d) {
+    if (!d || d.v !== 1 || !d.game || !Array.isArray(d.grid) || d.grid.length !== ROWS) return false;
+    var g = d.game, grid = [];
+    for (var r = 0; r < ROWS; r++) {
+      if (!Array.isArray(d.grid[r]) || d.grid[r].length !== COLS) return false;
+      grid.push([]);
+      for (var c = 0; c < COLS; c++) {
+        if (!VALID.test(d.grid[r][c])) return false;
+        grid[r].push(C.makeTile(d.grid[r][c]));
+      }
+    }
+    if (g.mode === 'solo') {
+      if (!(g.level >= 1) || !(g.movesLeft >= 1) || typeof g.levelScore !== 'number' || typeof g.total !== 'number') return false;
+      game = { mode: 'solo', level: g.level | 0, total: g.total, levelScore: g.levelScore, movesLeft: g.movesLeft | 0, target: targetFor(g.level | 0) };
+    } else if (g.mode === 'vs') {
+      if (!Array.isArray(g.players) || g.players.length < 2 || g.players.length > 4 || !(g.rounds >= 1) || !(g.round >= 1) || g.round > g.rounds) return false;
+      game = {
+        mode: 'vs', rounds: g.rounds | 0, round: g.round | 0,
+        turn: Math.min(Math.max(g.turn | 0, 0), g.players.length - 1),
+        players: g.players.map(function (p) { return { score: +p.score || 0 }; })
+      };
+    } else return false;
+    state.grid = grid;
+    var p = d.pacer;
+    state.pacer = p && p.count >= 0 && p.next >= 1 && p.next <= 20
+      ? { count: p.count | 0, next: p.next | 0 }
+      : C.newPacer(state.rng, state.spawn);
+    if (C.hasMeld(grid) || !C.findMoves(grid).length) C.shuffleGrid(grid, state.rng, state.spawn);
+    return true;
+  }
+
+  function newSolo(level, total) {
+    game = { mode: 'solo', level: level || 1, total: total || 0, levelScore: 0, movesLeft: SOLO_MOVES, target: targetFor(level || 1) };
+    state.grid = C.newGrid(state.rng, state.spawn);
+    state.pacer = C.newPacer(state.rng, state.spawn);
+    afterNewBoard();
+  }
+  function newVersus(n, rounds) {
+    game = { mode: 'vs', players: [], turn: 0, round: 1, rounds: rounds };
+    for (var i = 0; i < n; i++) game.players.push({ score: 0 });
+    state.grid = C.newGrid(state.rng, state.spawn);
+    state.pacer = C.newPacer(state.rng, state.spawn);
+    afterNewBoard();
+  }
+  function afterNewBoard() {
+    setSel(null);
+    renderBoard(true);
+    updateHud();
+    save();
+    armHint();
+  }
+
+  /* ---------- 棋盘绘制 ---------- */
+  function makeEl(obj) {
+    var el = document.createElement('div');
+    el.className = 'tile' + (C.isActive(obj.t) ? ' is-active' : '') + (obj.t === 'B' ? ' is-wild' : '');
+    el.setAttribute('data-t', obj.t);
+    el.innerHTML = '<div class="tile-body"><div class="tile-face">' + face(obj.t) + '</div></div>';
+    obj.el = el;
+    return el;
+  }
+  function place(obj, r, c) {
+    obj.el.style.setProperty('--x', c);
+    obj.el.style.setProperty('--y', r);
+  }
+  function renderBoard(deal) {
+    tilesEl.textContent = '';
+    fxEl.textContent = '';
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var o = state.grid[r][c];
+      if (!o) continue;
+      makeEl(o);
+      place(o, r, c);
+      tilesEl.appendChild(o.el);
+    }
+    if (deal) dealIn();
+  }
+  // 发牌：从最下面一行起，一行行落到位。只是动画，牌早就在格子里了。
+  var dealTimer = null;
+  function dealIn() {
+    if (reduceMotion || !state.grid) return;
+    var els = [];
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var o = state.grid[r][c];
+      if (!o || !o.el) continue;
+      o.el.classList.remove('deal');
+      o.el.style.setProperty('--deal-delay', ((ROWS - 1 - r) * 34 + c * 14) + 'ms');
+      els.push(o.el);
+    }
+    void tilesEl.offsetWidth;
+    els.forEach(function (el) { el.classList.add('deal'); });
+    clearTimeout(dealTimer);
+    dealTimer = setTimeout(function () {
+      els.forEach(function (el) { el.classList.remove('deal'); el.style.removeProperty('--deal-delay'); });
+    }, 760);
+  }
+  function refreshFaces() {
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var o = state.grid[r][c];
+      if (o && o.el) o.el.querySelector('.tile-face').innerHTML = face(o.t);
+    }
+    fillMinis();
+  }
+
+  /* 按屏幕算一格多宽。竖屏：宽度用满，高度扣掉顶栏、计分牌、功能牌；
+     横屏：高度用满，宽度扣掉侧栏。CSS 里 #app 的 --wide 说现在是哪一种。 */
+  function layout() {
+    var as = getComputedStyle(appEl);
+    var num = function (v) { return parseFloat(v) || 0; };
+    var rail = num(as.getPropertyValue('--rail')) || 7;
+    var padX = num(as.paddingLeft) + num(as.paddingRight);
+    var padY = num(as.paddingTop) + num(as.paddingBottom);
+    var wide = as.getPropertyValue('--wide').trim() === '1';
+    var w = document.body.clientWidth - padX, h = document.body.clientHeight - padY;
+    if (wide) {
+      w -= num(as.getPropertyValue('--side-w')) + num(as.columnGap);
+    } else {
+      h -= barEl.offsetHeight + hudEl.offsetHeight + legendEl.offsetHeight + num(as.rowGap) * 3;
+    }
+    w -= rail * 2; h -= rail * 2;
+    if (w <= 0 || h <= 0) return;
+    cw = Math.max(26, Math.floor(Math.min(w / COLS, (h / ROWS) * 0.75)));
+    ch = cw * 4 / 3;
+    rootStyle.setProperty('--cw', cw + 'px');
+    // 横屏时棋盘太矮，侧栏放不下功能牌说明，就收起来（玩法里还有）
+    appEl.classList.toggle('app-tight', wide && ch * ROWS + rail * 2 < 500);
+  }
+  var layoutQueued = false;
+  function queueLayout() {
+    if (layoutQueued) return;
+    layoutQueued = true;
+    requestAnimationFrame(function () { layoutQueued = false; layout(); });
+  }
+
+  /* ---------- 计分栏 ---------- */
+  var hudKind = '', hudRefs = null, hudShown = {};
+  function buildHud() {
+    var html;
+    if (game.mode === 'solo') {
+      html =
+        '<div class="stat stat-level"><span class="stat-label">' + t('hud.level') + '</span><span class="stat-value">' +
+        t('hud.levelValue').replace('{b}', '<b class="num" data-k="level"></b>') + '</span></div>' +
+        '<div class="stat stat-score"><span class="stat-label">' + t('hud.score') + '</span>' +
+        '<span class="stat-value"><b class="num score-now" data-k="score"></b><small>/ <span data-k="target"></span></small></span>' +
+        '<div class="meter" data-k="meter" role="progressbar" aria-label="' + t('hud.meter') + '" aria-valuemin="0"><i data-k="bar"></i></div></div>' +
+        '<div class="stat stat-moves"><span class="stat-label">' + t('hud.moves') + '</span><span class="stat-value num" data-k="moves"></span></div>';
+    } else {
+      html = '<div class="vs-meta"><span class="vs-turn">' + t('vs.turn').replace('{b}', '<b data-k="turn"></b>') + '</span><span class="vs-round" data-k="round"></span></div>' +
+        '<div class="seats" data-n="' + game.players.length + '">';
+      game.players.forEach(function (p, i) {
+        html += '<div class="seat" data-k="seat' + i + '">' + miniHtml(SEAT_TILE[i]) +
+          '<span class="seat-name">' + seatName(i) + '</span><b class="num seat-score" data-k="score' + i + '"></b></div>';
+      });
+      html += '</div>';
+    }
+    hudEl.className = 'hud hud-' + game.mode;
+    hudEl.innerHTML = html;
+    hudRefs = {};
+    var nodes = hudEl.querySelectorAll('[data-k]');
+    for (var i = 0; i < nodes.length; i++) hudRefs[nodes[i].getAttribute('data-k')] = nodes[i];
+    hudShown = {};
+  }
+  // 数字变了才动；分数涨的时候跳一下
+  function setText(key, val, bump) {
+    var el = hudRefs[key];
+    if (hudShown[key] === val) return;
+    var grew = bump && typeof hudShown[key] === 'number' && val > hudShown[key];
+    hudShown[key] = val;
+    el.textContent = val;
+    if (grew && !reduceMotion) {
+      el.classList.remove('bump');
+      void el.offsetWidth;
+      el.classList.add('bump');
+    }
+  }
+  function updateHud() {
+    if (!game) return;
+    var kind = game.mode === 'solo' ? 'solo' : 'vs' + game.players.length;
+    if (kind !== hudKind || !hudRefs) { hudKind = kind; buildHud(); queueLayout(); }
+    if (game.mode === 'solo') {
+      var pct = Math.min(100, Math.round(100 * game.levelScore / game.target));
+      setText('level', game.level);
+      setText('score', game.levelScore, true);
+      setText('target', game.target);
+      setText('moves', game.movesLeft);
+      hudRefs.moves.classList.toggle('low', game.movesLeft <= 3);
+      hudRefs.bar.style.width = pct + '%';
+      hudRefs.meter.classList.toggle('full', pct >= 100);
+      hudRefs.meter.setAttribute('aria-valuemax', game.target);
+      hudRefs.meter.setAttribute('aria-valuenow', Math.min(game.levelScore, game.target));
+    } else {
+      game.players.forEach(function (p, i) {
+        setText('score' + i, p.score, true);
+        var seat = hudRefs['seat' + i], on = i === game.turn;
+        seat.classList.toggle('is-turn', on);
+        if (on) seat.setAttribute('aria-current', 'true'); else seat.removeAttribute('aria-current');
+      });
+      setText('turn', seatName(game.turn));
+      setText('round', t('vs.round', Math.min(game.round, game.rounds), game.rounds));
+      var turnKey = game.round + ':' + game.turn;
+      if (hudShown.turnKey !== turnKey) { hudShown.turnKey = turnKey; queueTurnBanner(); }
+    }
+  }
+
+  /* 对战换人时，棋盘中间横着亮一下“轮到谁”。不拦操作，一秒多就走。 */
+  var bannerQueued = false;
+  function queueTurnBanner() {
+    if (bannerQueued) return;
+    bannerQueued = true;
+    setTimeout(function () {
+      bannerQueued = false;
+      if (!game || game.mode !== 'vs' || document.querySelector('dialog[open]')) return;
+      var old = boardEl.querySelector('.turn-banner');
+      if (old) old.remove();
+      var el = document.createElement('div');
+      el.className = 'turn-banner';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = miniHtml(SEAT_TILE[game.turn]) + '<span>' + t('vs.turn').replace('{b}', '<b>' + seatName(game.turn) + '</b>') + '</span>';
+      boardEl.appendChild(el);
+      setTimeout(function () { el.remove(); }, 1300);
+    }, 0);
+  }
+  function addScore(pts) {
+    if (game.mode === 'solo') game.levelScore += pts;
+    else game.players[game.turn].score += pts;
+    updateHud();
+  }
+
+  /* ---------- 提示、选中、浮字 ---------- */
+  var toastTimer = null;
+  function toast(msg, ms) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    legendEl.classList.add('has-toast');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toastEl.classList.remove('show');
+      legendEl.classList.remove('has-toast');
+    }, ms || 1800);
+  }
+  function tileAt(cell) { return cell && state.grid[cell[0]] ? state.grid[cell[0]][cell[1]] : null; }
+  function setSel(cell) {
+    var old = tileAt(sel);
+    if (old && old.el) old.el.classList.remove('sel');
+    sel = cell;
+    var o = tileAt(sel);
+    if (o && o.el) o.el.classList.add('sel');
+  }
+  function setCursor(cell) {
+    var old = tileAt(cursor);
+    if (old && old.el) old.el.classList.remove('cursor');
+    cursor = cell;
+    var o = tileAt(cursor);
+    if (o && o.el) o.el.classList.add('cursor');
+  }
+  function clearHint() {
+    clearTimeout(hintTimer);
+    var hs = tilesEl.querySelectorAll('.hint');
+    for (var i = 0; i < hs.length; i++) hs[i].classList.remove('hint');
+  }
+  function armHint() {
+    clearHint();
+    hintTimer = setTimeout(showHint, 5000);
+  }
+  function showHint() {
+    if (busy || !state.grid) return;
+    clearHint();
+    var moves = C.findMoves(state.grid);
+    if (!moves.length) return;
+    var melds = moves.filter(function (m) { return m.kind === 'meld'; });
+    var pool = melds.length ? melds : moves;
+    var m = pool[Math.floor(Math.random() * pool.length)];
+    [m.a, m.b].forEach(function (cell) { var o = tileAt(cell); if (o && o.el) o.el.classList.add('hint'); });
+  }
+
+  function fxEl_(cls, ms) {
+    var el = document.createElement('div');
+    el.className = cls;
+    fxEl.appendChild(el);
+    setTimeout(function () { el.remove(); }, ms);
+    return el;
+  }
+  function at(el, r, c) {
+    el.style.left = ((c + 0.5) * cw) + 'px';
+    el.style.top = ((r + 0.5) * ch) + 'px';
+    return el;
+  }
+  // 吃、碰、杠：一方印盖在那一组牌正中，每次歪的角度不一样
+  function seal(r, c, text, kind) {
+    var el = at(fxEl_('pop seal ' + kind, kind === 'kong' ? 980 : 860), r, c);
+    el.textContent = text;
+    el.style.setProperty('--tilt', (Math.random() * 14 - 7).toFixed(1) + 'deg');
+  }
+  // 得分：一粒小筹码，从印下面冒出来往上飘
+  function points(r, c, pts) {
+    var el = at(fxEl_('pop pts' + (pts >= 200 ? ' big' : ''), 1000),
+      Math.max(0.3, Math.min(ROWS - 0.7, r)), Math.max(0.5, Math.min(COLS - 1.5, c)));
+    el.textContent = '+' + pts;
+  }
+  // 连锁：钉在上边木框正中
+  function chainTag(n) {
+    var old = fxEl.querySelector('.chain-tag');
+    if (old) old.remove();
+    var el = fxEl_('chain-tag' + (n >= 4 ? ' hot' : ''), 1000);
+    el.innerHTML = t('chain') + '<b>×' + n + '</b>';
+  }
+  function beam(kind, index, tone) {
+    var el = fxEl_('beam ' + kind + ' ' + (tone || 'gold'), 500);
+    if (kind === 'row') el.style.top = (index * ch) + 'px'; else el.style.left = (index * cw) + 'px';
+  }
+  // 紅中：朱红的一圈炸开
+  function bomb(r, c) {
+    at(fxEl_('bomb', 500), r, c);
+  }
+  // 發財：随机点中的每一张上闪一下翠绿
+  function spark(r, c, i) {
+    at(fxEl_('bomb spark', 620), r, c).style.animationDelay = (i * 28) + 'ms';
+  }
+  // 奖励的功能牌落下的那一格，一圈金光
+  function rewardRing(r, c) {
+    at(fxEl_('reward-ring', 700), r, c);
+  }
+  function mid(cells) {
+    var r = 0, c = 0;
+    cells.forEach(function (x) { r += x[0]; c += x[1]; });
+    return [r / cells.length, c / cells.length];
+  }
+
+  /* ---------- 结算动画（core.resolve 的回调） ---------- */
+  var said = [];
+  var hooks = {
+    onClear: async function (info) {
+      var loud = null;
+      // 杠里头那几张也各算一组碰，印只盖杠这一方，免得叠在一起
+      var kongCells = {};
+      info.events.forEach(function (ev) {
+        if (ev.kind === 'kong') ev.cells.forEach(function (x) { kongCells[x[0] + ',' + x[1]] = 1; });
+      });
+      var sealAt = null, stamped = [];
+      info.events.forEach(function (ev) {
+        var m;
+        if (ev.kind === 'chow' || ev.kind === 'pong') {
+          m = mid(ev.cells);
+          var inKong = ev.cells.every(function (x) { return kongCells[x[0] + ',' + x[1]]; });
+          // 四连顺、五连顺会算成几组挨着的吃，印也只盖一方
+          var crowded = stamped.some(function (q) { return q.kind === ev.kind && Math.abs(q.m[0] - m[0]) <= 1 && Math.abs(q.m[1] - m[1]) <= 1; });
+          if (!inKong && !crowded) {
+            // 吃和碰正好挨在一块儿时，后盖的往旁边让一让
+            stamped.forEach(function (q) {
+              if (Math.abs(q.m[0] - m[0]) < 0.9 && Math.abs(q.m[1] - m[1]) < 1.3) m = [m[0], q.m[1] + (m[1] >= q.m[1] ? 1.35 : -1.35)];
+            });
+            seal(m[0], m[1], ev.kind === 'chow' ? '吃' : '碰', ev.kind);
+            stamped.push({ kind: ev.kind, m: m });
+            if (!sealAt) sealAt = m;
+          }
+          said.push(t(ev.kind === 'chow' ? 'say.chow' : 'say.pong'));
+        } else if (ev.kind === 'kong') {
+          m = mid(ev.cells);
+          seal(m[0], m[1], '杠', 'kong');
+          sealAt = m;
+          beam(ev.dir === 'h' ? 'row' : 'col', ev.line, 'gold');
+          said.push(t('say.kong'));
+          loud = 'kong';
+        } else if (ev.kind === 'fx') {
+          if (ev.t === 'Z') bomb(ev.r, ev.c);
+          else if (ev.t === 'F') ev.cells.forEach(function (x, i) { spark(x[0], x[1], i); });
+          else if (ev.t === 'E' || ev.t === 'W') beam('row', ev.r, 'ink');
+          else beam('col', ev.c, 'ink');
+          said.push(honorName(ev.t));
+          if (!loud) loud = 'blast';
+        }
+      });
+      if (info.chain >= 2) chainTag(info.chain);
+      // 分数跟在印的正下方；没有印（只是功能牌炸的）就落在这一片的中间
+      var ctr = sealAt || mid(info.cells);
+      points(ctr[0] + (sealAt ? (loud === 'kong' ? 1.2 : 0.92) : 0), ctr[1], info.pts);
+      addScore(info.pts);
+
+      info.cells.forEach(function (cell) {
+        var o = tileAt(cell);
+        if (o && o.el) { o.el.classList.remove('sel', 'hint', 'cursor'); o.el.classList.add('clearing'); }
+      });
+      // 报牌：每一轮只喊最大的那一声
+      var call = null;
+      info.events.forEach(function (ev) {
+        if (ev.kind === 'kong') call = 'kong';
+        else if (ev.kind === 'pong' && call !== 'kong') call = 'pong';
+        else if (ev.kind === 'chow' && !call) call = 'chow';
+      });
+      if (call) say(call);
+      sfx(loud || 'clear', info.chain);
+      if (loud === 'kong') sfx('blast');
+      await sleep(DUR.clear);
+      info.cells.forEach(function (cell) {
+        var o = tileAt(cell);
+        if (o && o.el) { o.el.remove(); o.el = null; }
+      });
+    },
+
+    onFall: async function (drops) {
+      if (!drops.length) return;
+      drops.forEach(function (d) {
+        if (!d.isNew) return;
+        makeEl(d.tile);
+        d.tile.el.classList.add('instant');
+        place(d.tile, d.fromR, d.c);
+        tilesEl.appendChild(d.tile.el);
+      });
+      void tilesEl.offsetWidth; // 让起点位置先生效，再开始往下掉
+      drops.forEach(function (d) {
+        d.tile.el.classList.remove('instant');
+        d.tile.el.classList.add('falling');
+        place(d.tile, d.r, d.c);
+      });
+      await sleep(DUR.fall);
+      sfx('land');
+      drops.forEach(function (d) { d.tile.el.classList.remove('falling'); });
+    },
+
+    // 打得漂亮，原地奖一张功能牌
+    onReward: async function (info) {
+      makeEl(info.tile);
+      info.tile.el.classList.add('instant', 'reward');
+      place(info.tile, info.r, info.c);
+      tilesEl.appendChild(info.tile.el);
+      void info.tile.el.offsetWidth;
+      info.tile.el.classList.remove('instant');
+      rewardRing(info.r, info.c);
+      sfx('reward');
+      var name = honorName(info.tile.t);
+      toast(t('reward.' + info.why, name));
+      said.push(t('say.reward', name));
+      await sleep(reduceMotion ? 140 : 340);
+      info.tile.el.classList.remove('reward');
+    }
+  };
+
+  /* ---------- 走一步 ---------- */
+  function adjacent(a, b) { return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1; }
+  function inBounds(cell) { return cell[0] >= 0 && cell[0] < ROWS && cell[1] >= 0 && cell[1] < COLS; }
+
+  async function tryMove(a, b) {
+    if (busy || !inBounds(a) || !inBounds(b)) return;
+    var g = state.grid, oa = g[a[0]][a[1]], ob = g[b[0]][b[1]];
+    if (!oa || !ob) return;
+    busy = true;
+    setSel(null); clearHint();
+    C.swapCells(g, a, b);
+    place(oa, b[0], b[1]); place(ob, a[0], a[1]);
+    sfx('swap');
+    await sleep(DUR.swap);
+    var act = [oa, ob].filter(function (o) { return C.isActive(o.t); });
+    if (!act.length && !C.hasMeld(g)) {
+      C.swapCells(g, a, b);
+      place(oa, a[0], a[1]); place(ob, b[0], b[1]);
+      sfx('bad');
+      oa.el.classList.add('nope'); ob.el.classList.add('nope');
+      await sleep(Math.max(DUR.swap, 280));
+      oa.el.classList.remove('nope'); ob.el.classList.remove('nope');
+      busy = false;
+      armHint();
+      return;
+    }
+    await finishMove(act);
+  }
+
+  async function activateAt(cell) {
+    var o = tileAt(cell);
+    if (busy || !o || !C.isActive(o.t)) return;
+    busy = true;
+    setSel(null); clearHint();
+    await finishMove([o]);
+  }
+
+  async function finishMove(act) {
+    said = [];
+    var res = await C.resolve(state, act, hooks);
+    liveEl.textContent = (said.length ? said.join(L().listJoin) + t('say.sep') : '') + t('say.score', res.score);
+    await afterMove(res);
+  }
+
+  async function afterMove(res) {
+    if (game.mode === 'solo') {
+      game.movesLeft--;
+      updateHud();
+      if (game.levelScore >= game.target) { await sleep(450); levelClear(); return; }
+      if (game.movesLeft <= 0) { await sleep(450); soloOver(); return; }
+    } else {
+      if (res.kongs > 0) {
+        toast(t('toast.kongAgain', seatName(game.turn)));
+      } else {
+        game.turn++;
+        if (game.turn >= game.players.length) { game.turn = 0; game.round++; }
+        if (game.round > game.rounds) { updateHud(); await sleep(450); versusOver(); return; }
+      }
+      updateHud();
+    }
+    await ensureMoves();
+    save();
+    busy = false;
+    setCursor(cursor);
+    armHint();
+  }
+
+  async function ensureMoves() {
+    if (C.findMoves(state.grid).length) return;
+    toast(t('toast.shuffle'));
+    await sleep(500);
+    C.shuffleGrid(state.grid, state.rng, state.spawn);
+    var missing = false;
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var o = state.grid[r][c];
+      if (o && o.el) place(o, r, c); else missing = true;
+    }
+    if (missing) renderBoard(true);
+    sfx('swap');
+    await sleep(DUR.swap + 120);
+  }
+
+  /* ---------- 结算弹窗 ---------- */
+  var dlgResult = $('#dlg-result');
+  function showResult(kicker, title, bodyHtml, okLabel, tone) {
+    dlgResult.setAttribute('data-tone', tone || 'win');
+    $('#result-kicker').textContent = kicker;
+    $('#result-title').textContent = title;
+    $('#result-body').innerHTML = bodyHtml;
+    $('#result-ok').textContent = okLabel;
+    openDialog(dlgResult);
+  }
+  function openDialog(d) {
+    if (d.open) return;
+    try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
+  }
+  function saveBest(score, level) {
+    if (score > best.score) { best = { score: score, level: level }; store('mjxxl.best', best); return true; }
+    return false;
+  }
+
+  function levelClear() {
+    var bonus = game.movesLeft * MOVE_BONUS;
+    var lvl = game.level, ls = game.levelScore, total = game.total + ls + bonus;
+    sfx('win');
+    say('hu');
+    saveBest(total, lvl);
+    newSolo(lvl + 1, total);   // 下一关先在后面摆好，弹窗只是报个喜
+    busy = false;
+    showResult(t('res.level', lvl), t('res.clear'),
+      '<ul class="tally">' +
+      '<li><span>' + t('res.levelScore') + '</span><span>' + ls + '</span></li>' +
+      '<li><span>' + t('res.movesBonus', bonus / MOVE_BONUS, MOVE_BONUS) + '</span><span>+' + bonus + '</span></li>' +
+      '<li class="total"><span>' + t('res.total') + '</span><span>' + total + '</span></li>' +
+      '</ul><p>' + t('res.next', targetFor(lvl + 1)) + '</p>',
+      t('res.goNext', lvl + 1), 'win');
+  }
+
+  function soloOver() {
+    var lvl = game.level, total = game.total + game.levelScore, short = game.target - game.levelScore;
+    var isBest = saveBest(total, lvl);
+    sfx('lose');
+    newSolo(1, 0);
+    busy = false;
+    showResult(t('res.level', lvl), t('res.out'),
+      '<p>' + t('res.short', short) + '</p><ul class="tally">' +
+      '<li class="total"><span>' + t('res.runTotal') + '</span><span>' + total + '</span></li>' +
+      '<li' + (isBest ? ' class="win"' : '') + '><span>' + t(isBest ? 'res.newBest' : 'res.best') + '</span><span>' + best.score + '</span></li>' +
+      '</ul>',
+      t('res.again'), 'lose');
+  }
+
+  function versusOver() {
+    var n = game.players.length, rounds = game.rounds;
+    var rank = game.players.map(function (p, i) { return { seat: seatName(i), tile: SEAT_TILE[i], score: p.score }; })
+      .sort(function (x, y) { return y.score - x.score; });
+    var top = rank[0].score;
+    var winners = rank.filter(function (p) { return p.score === top; });
+    sfx('win');
+    say('hu');
+    var html = '<ul class="tally">';
+    rank.forEach(function (p) {
+      html += '<li' + (p.score === top ? ' class="win"' : '') + '>' + miniHtml(p.tile) + '<span>' + p.seat + '</span>' +
+        (p.score === top ? '<i class="won" aria-hidden="true">' + (winners.length > 1 ? '平' : '胜') + '</i>' : '') +
+        '<span>' + p.score + '</span></li>';
+    });
+    html += '</ul>';
+    newVersus(n, rounds);
+    busy = false;
+    showResult(t('res.roundsDone', rounds),
+      winners.length > 1 ? t('res.tie', winners.map(function (p) { return p.seat; }).join(L().listJoin)) : t('res.wins', winners[0].seat),
+      html, t('res.rematch'), 'win');
+  }
+
+  /* ---------- 操作：拖、点、键盘 ---------- */
+  function cellAt(e) {
+    var rect = boardEl.getBoundingClientRect();
+    var c = Math.floor((e.clientX - rect.left) / (rect.width / COLS));
+    var r = Math.floor((e.clientY - rect.top) / (rect.height / ROWS));
+    return inBounds([r, c]) ? [r, c] : null;
+  }
+  function tap(cell) {
+    if (busy) return;
+    var o = tileAt(cell);
+    if (!o) return;
+    setCursor(cell);
+    if (!sel) { setSel(cell); sfx('tick'); clearHint(); armHint(); return; }
+    if (sel[0] === cell[0] && sel[1] === cell[1]) {
+      if (C.isActive(o.t)) activateAt(cell); else setSel(null);
+      return;
+    }
+    if (adjacent(sel, cell)) { tryMove(sel, cell); return; }
+    setSel(cell); sfx('tick');
+  }
+
+  var drag = null;
+  boardEl.addEventListener('pointerdown', function (e) {
+    if (busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    var cell = cellAt(e);
+    if (!cell) return;
+    drag = { cell: cell, x: e.clientX, y: e.clientY, swiped: false };
+    try { boardEl.setPointerCapture(e.pointerId); } catch (err) { /* 抓不住也能用 */ }
+  });
+  boardEl.addEventListener('pointermove', function (e) {
+    if (!drag || drag.swiped || busy) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y, th = cw * 0.42;
+    if (Math.abs(dx) < th && Math.abs(dy) < th) return;
+    drag.swiped = true;
+    var to = Math.abs(dx) > Math.abs(dy)
+      ? [drag.cell[0], drag.cell[1] + (dx > 0 ? 1 : -1)]
+      : [drag.cell[0] + (dy > 0 ? 1 : -1), drag.cell[1]];
+    if (inBounds(to)) { setCursor(to); tryMove(drag.cell, to); }
+  });
+  boardEl.addEventListener('pointerup', function () {
+    var d = drag; drag = null;
+    if (d && !d.swiped) tap(d.cell);
+  });
+  boardEl.addEventListener('pointercancel', function () { drag = null; });
+  boardEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  var KEYS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+  boardEl.addEventListener('keydown', function (e) {
+    var d = KEYS[e.key];
+    if (d) {
+      e.preventDefault();
+      if (busy) return;
+      if (sel) {
+        var to = [sel[0] + d[0], sel[1] + d[1]];
+        if (inBounds(to)) { setCursor(to); tryMove(sel, to); }
+      } else {
+        var next = [cursor[0] + d[0], cursor[1] + d[1]];
+        if (inBounds(next)) setCursor(next);
+      }
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      tap(cursor);
+    } else if (e.key === 'Escape') {
+      setSel(null);
+    }
+  });
+  boardEl.addEventListener('focus', function () { setCursor(cursor); });
+
+  /* ---------- 顶栏、菜单 ---------- */
+  var dlgHelp = $('#dlg-help'), dlgMenu = $('#dlg-menu');
+  $('#btn-hint').addEventListener('click', function () { showHint(); });
+  $('#btn-help').addEventListener('click', function () { openDialog(dlgHelp); });
+  $('#btn-menu').addEventListener('click', function () {
+    $('#opt-sound').checked = !!settings.sound;
+    $('#opt-index').checked = !!settings.index;
+    $('#opt-voice').checked = !!settings.voice;
+    $('#opt-lang-' + settings.lang).checked = true;
+    refreshMenuText();
+    openDialog(dlgMenu);
+  });
+  $('#start-solo').addEventListener('click', function () {
+    if (busy) return;
+    dlgMenu.close();
+    newSolo(1, 0);
+  });
+  $('#start-vs').addEventListener('click', function () {
+    if (busy) return;
+    var n = +document.querySelector('input[name="vs-n"]:checked').value;
+    var r = +document.querySelector('input[name="vs-r"]:checked').value;
+    dlgMenu.close();
+    newVersus(n, r);
+    queueTurnBanner();   // 棋盘中间报一下“轮到東家”
+  });
+  $('#opt-sound').addEventListener('change', function (e) {
+    settings.sound = e.target.checked; store('mjxxl.settings', settings);
+    if (settings.sound) sfx('tick');
+  });
+  $('#opt-voice').addEventListener('change', function (e) {
+    settings.voice = e.target.checked; store('mjxxl.settings', settings);
+    if (settings.voice) { voicePrimed = false; primeVoice(); say('pong'); }   // 勾上就先听一声
+    refreshMenuText();
+  });
+  ['zh', 'en'].forEach(function (code) {
+    $('#opt-lang-' + code).addEventListener('change', function (e) {
+      if (!e.target.checked) return;
+      settings.lang = code; store('mjxxl.settings', settings);
+      applyLang();
+    });
+  });
+  $('#opt-index').addEventListener('change', function (e) {
+    settings.index = e.target.checked; store('mjxxl.settings', settings);
+    refreshFaces();
+  });
+  // 结算关掉以后，后面摆好的新牌再发一遍，对战的话报一下轮到谁
+  dlgResult.addEventListener('close', function () {
+    if (busy) return;
+    dealIn();
+    if (game && game.mode === 'vs') queueTurnBanner();
+  });
+  // 点弹窗外面的暗处也能关
+  [dlgHelp, dlgMenu, dlgResult].forEach(function (d) {
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+  });
+
+  // 菜单里跟着语言和状态变的两行字
+  function refreshMenuText() {
+    $('#best-line').textContent = best.score ? t('menu.best', best.score, best.level) : '';
+    var note = $('#voice-note');
+    note.hidden = !settings.voice || voiceAvailable();
+    note.textContent = note.hidden ? '' : t('menu.noVoice');
+  }
+  // 换语言：带 data-i18n 的元素换字（中文原文先记下来，切回去时恢复），计分栏重画
+  var i18nOrig = new Map(), ariaOrig = new Map();
+  function applyLang() {
+    var en = settings.lang === 'en', dict = I18N.EN_STATIC, i, el, key;
+    document.documentElement.lang = en ? 'en' : 'zh-CN';
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (i = 0; i < nodes.length; i++) {
+      el = nodes[i]; key = el.getAttribute('data-i18n');
+      if (!i18nOrig.has(el)) i18nOrig.set(el, el.innerHTML);
+      el.innerHTML = en && dict[key] != null ? dict[key] : i18nOrig.get(el);
+    }
+    nodes = document.querySelectorAll('[data-i18n-aria]');
+    for (i = 0; i < nodes.length; i++) {
+      el = nodes[i]; key = el.getAttribute('data-i18n-aria');
+      if (!ariaOrig.has(el)) ariaOrig.set(el, el.getAttribute('aria-label'));
+      el.setAttribute('aria-label', en && dict[key] != null ? dict[key] : ariaOrig.get(el));
+    }
+    hudKind = '';
+    if (game) updateHud();
+    refreshMenuText();
+    queueLayout();
+  }
+
+  /* ---------- 开局 ---------- */
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(queueLayout);
+    [document.body, barEl, hudEl, legendEl].forEach(function (el) { ro.observe(el); });
+  }
+  window.addEventListener('resize', queueLayout);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueLayout);
+
+  function start(data) {
+    layout();
+    fillMinis();
+    applyLang();
+    var ok = restore(data && data.v ? data : null) || restore(load('mjxxl.save'));
+    if (ok) afterNewBoard(); else newSolo(1, 0);
+    setCursor(cursor);
+    layout();            // 计分牌摆好了，再按实际高度算一次
+  }
+
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(function () { return serialize(); });
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+
+  // 给调试和自动测试留的把手
+  window.MJGame = {
+    state: state, getGame: function () { return game; }, isBusy: function () { return busy; },
+    tryMove: tryMove, activateAt: activateAt, newSolo: newSolo, newVersus: newVersus,
+    setLang: function (code) { settings.lang = code === 'en' ? 'en' : 'zh'; applyLang(); }
+  };
+})();
+</script>
 </body>
 </html>
