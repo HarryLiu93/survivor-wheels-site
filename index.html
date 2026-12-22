@@ -607,6 +607,8 @@ body {
   animation: bomb .46s ease-out both;
   z-index: 8;
 }
+/* 中 + 中 合体：炸 5×5 */
+.bomb.big { width: calc(var(--cw) * 5); height: calc(var(--ch) * 5); }
 /* 發財：随机点中的每一张上，一小团翠绿 */
 .bomb.spark {
   width: calc(var(--cw) * 1.25); height: calc(var(--ch) * 1.25);
@@ -664,6 +666,79 @@ body {
   12% { opacity: 1; transform: translateY(-50%) scaleY(1); }
   76% { opacity: 1; transform: translateY(-50%) scaleY(1); }
   100% { opacity: 0; transform: translateY(-50%) scaleY(1); }
+}
+
+/* ---------- 道具栏：提示、锤子、骰子、加步、清一色 ---------- */
+.items { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding-top: 4px; }
+.item {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-height: 44px; min-width: 0;
+  padding: 4px 2px 3px;
+  border-radius: 8px;
+  border: 1px solid rgba(239, 232, 210, .22);
+  background: rgba(0, 0, 0, .24);
+  color: var(--on-felt);
+  font: inherit; font-size: 11px; line-height: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .12s, border-color .12s, opacity .2s, transform .08s;
+}
+.item:hover { background: rgba(0, 0, 0, .4); border-color: rgba(239, 232, 210, .45); }
+.item:active { transform: translateY(1px); }
+.item-icon { display: grid; place-items: center; height: 20px; color: var(--brass-hi); }
+.item-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.item-icon .pip { fill: currentColor; stroke: none; }
+.item-glyph { font-family: var(--font-num); font-weight: 800; font-size: 15px; line-height: 20px; }
+.item-seal { font-family: var(--font-display); font-weight: 400; font-size: 18px; }
+.item-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--on-felt-dim); }
+/* 右上角的数字：还剩几个 */
+.item-n {
+  position: absolute; top: -5px; right: -3px;
+  min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 9px;
+  background: var(--vermilion);
+  color: #fff;
+  font-family: var(--font-num); font-size: 12px; font-weight: 700; line-height: 18px; text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+}
+.item.is-empty { opacity: .5; }
+.item.is-empty .item-n { background: #4c4a42; }
+/* 按下了、正等着点牌 */
+.item.is-armed { border-color: var(--brass-hi); background: rgba(217, 178, 90, .24); box-shadow: inset 0 0 0 1px var(--brass-hi); }
+.item.is-armed .item-name { color: var(--brass-hi); }
+.item.bump .item-n { animation: bump .36s ease; }
+.board.targeting .tile { cursor: crosshair; }
+/* 等着点牌时木框外亮一圈（挂在特效层上，棋盘自己的 ::before / ::after 另有用处） */
+.board.targeting .fx::after {
+  content: "";
+  position: absolute; inset: calc(var(--rail) * -1);
+  pointer-events: none;
+  border-radius: calc(var(--rail) + 3px);
+  box-shadow: 0 0 0 2px var(--brass-hi), 0 0 16px rgba(242, 214, 140, .55);
+  animation: aim 1s ease-in-out infinite alternate;
+}
+@keyframes aim { from { opacity: .55; } to { opacity: 1; } }
+
+/* 顶栏的喇叭 */
+.btn-icon { padding: 0; min-width: 38px; display: grid; place-items: center; }
+.btn-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.btn-icon .spk { fill: currentColor; }
+.btn-icon .cross { display: none; }
+.btn-icon.is-off { color: var(--on-felt-dim); }
+.btn-icon.is-off .wave { display: none; }
+.btn-icon.is-off .cross { display: block; stroke: var(--warn); }
+
+/* 玩法里道具的小牌子 */
+.chip-item {
+  display: inline-grid; place-items: center;
+  min-width: 30px; height: 30px; padding: 0 5px;
+  border-radius: 6px;
+  background: var(--lacquer-solid);
+  border: 1px solid var(--brass);
+  color: var(--brass-hi);
+  font-family: var(--font-display); font-size: 18px; line-height: 1;
 }
 
 /* ---------- 功能牌说明（底下一行），提示的话也落在这儿 ---------- */
@@ -970,14 +1045,15 @@ dialog.sheet::before {
     margin: auto;
     display: grid;
     grid-template-columns: var(--board-w) var(--side-w);
-    grid-template-rows: auto auto auto 1fr;
-    grid-template-areas: "table brand" "table hud" "table actions" "table legend";
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas: "table brand" "table hud" "table actions" "table items" "table legend";
     column-gap: 22px; row-gap: 12px;
     padding: 12px var(--pad-x);
   }
   .bar { display: contents; }
   .brand { grid-area: brand; font-size: 34px; line-height: 40px; }
   .bar-actions { grid-area: actions; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .items { grid-area: items; padding-top: 6px; }
   .btn { min-height: 38px; }
   .table { grid-area: table; align-self: center; }
 
@@ -1013,6 +1089,12 @@ dialog.sheet::before {
   .legend-text b { display: inline; margin-right: .6em; }
   .toast { top: 22px; }
   .app-tight .legend-title, .app-tight .legend-list { display: none; }
+  /* 手机横过来：侧栏很矮，道具只留图标和数字，标题也收小 */
+  .app-tight .item { min-height: 32px; padding: 3px 2px; }
+  .app-tight .item-name { display: none; }
+  .app-tight .items { padding-top: 4px; }
+  .app-tight .brand { font-size: 26px; line-height: 30px; }
+  .app-tight .btn { min-height: 32px; }
   .app-tight .toast { top: 50%; }
   /* 手机横过来：侧栏矮，四个座位排成两排 */
   .app-tight .seats { grid-template-columns: 1fr 1fr; }
@@ -1082,6 +1164,17 @@ dialog.sheet::before {
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes show-hide { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes flash { 0% { opacity: 0; } 30% { opacity: .85; } 100% { opacity: 0; } }
+
+/* 竖屏不够高时：功能牌说明收紧，把高度让给道具栏和棋盘 */
+@media (orientation: portrait) and (max-height: 760px) {
+  .legend-list { font-size: 11px; line-height: 14px; }
+  .legend-list li { gap: 2px; }
+  .legend .mini { width: 17px; height: 23px; padding: 1px; margin-bottom: 2px; }
+  .item { min-height: 42px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board.targeting .fx::after, .item.bump .item-n { animation: none; }
+}
 </style>
 </head>
 <body>
@@ -1090,7 +1183,9 @@ dialog.sheet::before {
   <header class="bar">
     <h1 class="brand">麻将消消乐</h1>
     <nav class="bar-actions" aria-label="操作" data-i18n-aria="bar.aria">
-      <button type="button" id="btn-hint" class="btn" data-i18n="bar.hint">提示</button>
+      <button type="button" id="btn-sound" class="btn btn-icon" aria-pressed="true" aria-label="声音：开">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z"/><path class="wave" d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="cross" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg>
+      </button>
       <button type="button" id="btn-help" class="btn" data-i18n="bar.help">玩法</button>
       <button type="button" id="btn-menu" class="btn btn-primary" data-i18n="bar.menu">菜单</button>
     </nav>
@@ -1106,14 +1201,37 @@ dialog.sheet::before {
     </div>
   </main>
 
+  <section class="items" id="items" aria-label="道具" data-i18n-aria="items.aria">
+    <button type="button" class="item item-hint" id="btn-hint">
+      <span class="item-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></span>
+      <span class="item-name" data-i18n="bar.hint">提示</span>
+    </button>
+    <button type="button" class="item" id="item-hammer">
+      <span class="item-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 4.5l6 6-2.6 2.6-6-6zM11.6 8.4L4 16l2.5 2.5 7.6-7.6"/></svg></span>
+      <span class="item-name" data-i18n="items.hammer">锤子</span><b class="item-n">0</b>
+    </button>
+    <button type="button" class="item" id="item-shuffle">
+      <span class="item-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle class="pip" cx="8.6" cy="8.6" r="1.3"/><circle class="pip" cx="15.4" cy="8.6" r="1.3"/><circle class="pip" cx="12" cy="12" r="1.3"/><circle class="pip" cx="8.6" cy="15.4" r="1.3"/><circle class="pip" cx="15.4" cy="15.4" r="1.3"/></svg></span>
+      <span class="item-name" data-i18n="items.shuffle">骰子</span><b class="item-n">0</b>
+    </button>
+    <button type="button" class="item" id="item-moves">
+      <span class="item-icon item-glyph">+2</span>
+      <span class="item-name" data-i18n="items.moves">加步</span><b class="item-n">0</b>
+    </button>
+    <button type="button" class="item" id="item-suit">
+      <span class="item-icon item-glyph item-seal">清</span>
+      <span class="item-name" data-i18n="items.suit">清一色</span><b class="item-n">0</b>
+    </button>
+  </section>
+
   <footer class="legend" aria-label="功能牌" data-i18n-aria="legend.title">
     <h2 class="legend-title" data-i18n="legend.title">功能牌</h2>
     <ul class="legend-list">
       <li><span class="legend-tiles"><span class="mini" data-tile="B"></span></span><span class="legend-text" data-i18n="legend.B"><b>白板</b>万能牌</span></li>
       <li><span class="legend-tiles"><span class="mini" data-tile="F"></span></span><span class="legend-text" data-i18n="legend.F"><b>發財</b>随机消</span></li>
       <li><span class="legend-tiles"><span class="mini" data-tile="Z"></span></span><span class="legend-text" data-i18n="legend.Z"><b>紅中</b>炸一圈</span></li>
-      <li><span class="legend-tiles"><span class="mini" data-tile="E"></span><span class="mini" data-tile="W"></span></span><span class="legend-text" data-i18n="legend.EW"><b>東西</b>消整行</span></li>
-      <li><span class="legend-tiles"><span class="mini" data-tile="S"></span><span class="mini" data-tile="N"></span></span><span class="legend-text" data-i18n="legend.SN"><b>南北</b>消整列</span></li>
+      <li><span class="legend-tiles"><span class="mini" data-tile="E"></span><span class="mini" data-tile="W"></span></span><span class="legend-text" data-i18n="legend.EW"><b>東西</b>向东 / 向西</span></li>
+      <li><span class="legend-tiles"><span class="mini" data-tile="S"></span><span class="mini" data-tile="N"></span></span><span class="legend-text" data-i18n="legend.SN"><b>南北</b>向南 / 向北</span></li>
     </ul>
     <p class="keys" data-i18n="legend.keys"><kbd>方向键</kbd> 移动　<kbd>回车</kbd> 选牌，再按方向键交换</p>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1147,12 +1265,33 @@ dialog.sheet::before {
     <dl class="rules">
       <div><dt><span class="mini" data-tile="F"></span></dt><dd data-i18n="help.F"><b>發財</b>随机消掉棋盘上的 8 张牌。</dd></div>
       <div><dt><span class="mini" data-tile="Z"></span></dt><dd data-i18n="help.Z"><b>紅中</b>炸掉周围一圈。</dd></div>
-      <div><dt><span class="mini" data-tile="E"></span><span class="mini" data-tile="W"></span></dt><dd data-i18n="help.EW"><b>東風、西風</b>消掉它所在的一整行。</dd></div>
-      <div><dt><span class="mini" data-tile="S"></span><span class="mini" data-tile="N"></span></dt><dd data-i18n="help.SN"><b>南風、北風</b>消掉它所在的一整列。</dd></div>
+      <div><dt><span class="mini" data-tile="E"></span><span class="mini" data-tile="W"></span></dt><dd data-i18n="help.EW"><b>東風、西風</b>只朝自己的方向消：東風从它起往右（东）一路消到边，西風往左（西）。</dd></div>
+      <div><dt><span class="mini" data-tile="S"></span><span class="mini" data-tile="N"></span></dt><dd data-i18n="help.SN"><b>南風、北風</b>南風从它起往下（南）一路消到边，北風往上（北）。放的位置越靠边，朝里打得越远。</dd></div>
       <div><dt><span class="mini" data-tile="B"></span></dt><dd data-i18n="help.B"><b>白板</b>万能牌，能顶替任何一张万、条、筒。不用发动，凑进一组里就行。</dd></div>
     </dl>
     <p class="note" data-i18n="help.note">被炸到、扫到的功能牌会跟着发动。每消掉一张额外的牌 +10。</p>
     <p data-i18n="help.earn"><b>功能牌怎么来</b>　打出杠，原地奖一张紅中或發財。自己一步凑出四张以上（比如四连顺），或者连锁到第四次，也奖一张。另外每隔五到七步，补牌时会带一张下来。</p>
+
+    <h3 data-i18n="help.combo">合体</h3>
+    <p data-i18n="help.comboHow">把两张金色的功能牌互相换位，就不是各发各的，而是合成一招更大的。</p>
+    <dl class="rules">
+      <div><dt><span class="mini" data-tile="E"></span><span class="mini" data-tile="S"></span></dt><dd data-i18n="help.c1"><b>風 + 風</b>十字：一整行加一整列。</dd></div>
+      <div><dt><span class="mini" data-tile="Z"></span><span class="mini" data-tile="Z"></span></dt><dd data-i18n="help.c2"><b>中 + 中</b>大爆炸，炸掉 5×5 一大片。</dd></div>
+      <div><dt><span class="mini" data-tile="Z"></span><span class="mini" data-tile="E"></span></dt><dd data-i18n="help.c3"><b>中 + 風</b>并排三行（東、西）或三列（南、北）。</dd></div>
+      <div><dt><span class="mini" data-tile="F"></span><span class="mini" data-tile="F"></span></dt><dd data-i18n="help.c4"><b>發 + 發</b>随机消掉 18 张。</dd></div>
+      <div><dt><span class="mini" data-tile="F"></span><span class="mini" data-tile="Z"></span></dt><dd data-i18n="help.c5"><b>發 + 中</b>三处各炸一圈。</dd></div>
+      <div><dt><span class="mini" data-tile="F"></span><span class="mini" data-tile="E"></span></dt><dd data-i18n="help.c6"><b>發 + 風</b>一口气扫三条线。</dd></div>
+    </dl>
+
+    <h3 data-i18n="help.items">道具</h3>
+    <p data-i18n="help.itemsHow">棋盘下面那一排，右上角的数字是还剩几个，每样最多攒 3 个。用道具不算步数。</p>
+    <dl class="rules items-help">
+      <div><dt><span class="chip-item">锤</span></dt><dd data-i18n="help.i1"><b>锤子</b>按一下，再点一张牌，把它敲掉；不想用了就再按一下锤子。敲的是功能牌，它会跟着发动。</dd></div>
+      <div><dt><span class="chip-item">骰</span></dt><dd data-i18n="help.i2"><b>骰子</b>整盘重新洗一遍，洗出来的牌保证好凑。</dd></div>
+      <div><dt><span class="chip-item">+2</span></dt><dd data-i18n="help.i3"><b>加步</b>多走两步。步数用完时手里还有，会自动替你用掉。对战里是"再走一步"。</dd></div>
+      <div><dt><span class="chip-item">清</span></dt><dd data-i18n="help.i4"><b>清一色</b>按一下，再点一张万、条或筒，把这一门花色全部消掉。</dd></div>
+    </dl>
+    <p data-i18n="help.itemsEarn"><b>道具怎么来</b>　锤子和骰子开局各有一个，每过一关各补一个。加步要靠一步凑出四张以上或连锁四次来挣，清一色要靠打出杠来挣，都是碰运气，不是每次都给。</p>
 
     <h3 data-i18n="help.modes">两种玩法</h3>
     <p data-i18n="help.solo"><b>单人闯关</b>　每关 20 步，达到目标分就过关，剩下的步数每步折 50 分。</p>
@@ -1589,7 +1728,16 @@ dialog.sheet::before {
  * 牌的写法：
  *   m1..m9 万   s1..s9 条   p1..p9 筒
  *   功能牌：B 白板(万能)  Z 紅中(炸一圈)  F 發財(随机消掉几张)
- *           E 東 / W 西 (消整行)   S 南 / N 北 (消整列)
+ *           風牌只朝自己的方向消，按"上北下南、左西右东"：
+ *           E 東 从自己往右消到边   W 西 往左   S 南 往下   N 北 往上
+ *   两张功能牌互换是"合体"，效果见 comboOf。
+ *
+ * 棋盘外还有四样带次数的道具（棋盘上不添新牌面）：
+ *   hammer  锤子    敲掉指定的一张（是功能牌的话会跟着发动）
+ *   shuffle 骰子    整盘重排，洗出好牌
+ *   moves   加步    多走两步
+ *   suit    清一色  点一张数牌，把它那门花色全消掉
+ *   锤子和骰子开局各带一个、每过一关各补一个；加步和清一色只能靠打出好牌挣（见奖励表里的 +moves、+suit）。
  *
  * 功能牌不会随手乱掉，来路只有两条：
  *   1. 奖励 —— 打出杠、自己一步凑出四张以上、或者连锁到第四次，就在原地留下一张；
@@ -1607,6 +1755,20 @@ dialog.sheet::before {
   var PTS = { chow: 30, pong: 50, kongBonus: 100, blast: 10 };
 
   var RANDOM_HITS = 8;   // 發財随机消掉的张数（不算它自己）
+  // 棋盘外的道具：开局各带几个、每过一关各补几个、每样最多攒几个、一个"加步"加几步
+  var ITEMS = {
+    kinds: ['hammer', 'shuffle', 'moves', 'suit'],
+    start: { hammer: 1, shuffle: 1, moves: 0, suit: 0 },
+    perLevel: { hammer: 1, shuffle: 1, moves: 0, suit: 0 },
+    cap: 3,
+    movesGain: 2
+  };
+  function newItems() { return Object.assign({}, ITEMS.start); }
+  // 过一关补道具，不超过上限
+  function topUpItems(items) {
+    ITEMS.kinds.forEach(function (k) { items[k] = Math.min(ITEMS.cap, (items[k] || 0) + ITEMS.perLevel[k]); });
+    return items;
+  }
 
   var DEFAULT_SPAWN = {
     assist: 0.72,            // 新牌"照顾"旁边牌的概率，越大越容易凑成
@@ -1617,16 +1779,20 @@ dialog.sheet::before {
     floorPong: 0.5,          // 保底换牌时，有这么大的概率照着旁边的牌补一张一样的（碰最容易看见）
     multiAt: 4,              // 自己一步凑出这么多张（不算连锁掉下来的），奖一张
     chainAt: 4,              // 连锁到第几次，奖一张
+    stormHits: 18,           // 發財 + 發財 随机消掉的张数
+    combos: true,            // 两张功能牌互换算合体
+    // 奖励表里以 + 开头的不是牌，是往道具栏里加一个道具（+moves 加步、+suit 清一色）；道具满了就改发牌
     drip: { B: 24, E: 14, W: 14, S: 14, N: 14, Z: 10, F: 10 },
-    rewardSmall: { B: 28, E: 15, W: 15, S: 15, N: 15, Z: 6, F: 6 },   // 一步凑出四张以上、连锁四次
-    rewardBig: { Z: 50, F: 50 }                                       // 杠
+    rewardSmall: { B: 25, E: 14, W: 14, S: 14, N: 14, Z: 6, F: 6, '+moves': 12 },   // 一步凑出四张以上、连锁四次
+    rewardBig: { Z: 40, F: 40, '+suit': 20 }                                        // 杠
   };
 
   function isSuited(t) { return !!t && t.length === 2; }
   function isWild(t) { return t === 'B'; }
   function isHonor(t) { return !!t && t.length === 1; }
   // 可以主动发动的功能牌
-  function isActive(t) { return t === 'F' || t === 'Z' || t === 'E' || t === 'W' || t === 'S' || t === 'N'; }
+  function isWind(t) { return t === 'E' || t === 'W' || t === 'S' || t === 'N'; }
+  function isActive(t) { return t === 'F' || t === 'Z' || isWind(t); }
   function T(grid, r, c) { var o = grid[r] && grid[r][c]; return o ? o.t : null; }
 
   /* 三张牌能不能成一组：返回 'pong'（碰，三张一样）、'chow'（吃，同花色顺子，不看排列顺序）或 null。
@@ -1721,10 +1887,14 @@ dialog.sheet::before {
       for (i = r - 1; i <= r + 1; i++) for (j = c - 1; j <= c + 1; j++) {
         if (i >= 0 && i < ROWS && j >= 0 && j < COLS) out.push([i, j]);
       }
-    } else if (t === 'E' || t === 'W') {
-      for (j = 0; j < COLS; j++) out.push([r, j]);
-    } else if (t === 'S' || t === 'N') {
-      for (i = 0; i < ROWS; i++) out.push([i, c]);
+    } else if (t === 'E') {
+      for (j = c; j < COLS; j++) out.push([r, j]);
+    } else if (t === 'W') {
+      for (j = c; j >= 0; j--) out.push([r, j]);
+    } else if (t === 'S') {
+      for (i = r; i < ROWS; i++) out.push([i, c]);
+    } else if (t === 'N') {
+      for (i = r; i >= 0; i--) out.push([i, c]);
     } else if (t === 'F') {
       out.push([r, c]);
       var pool = [];
@@ -1740,13 +1910,96 @@ dialog.sheet::before {
     return out;
   }
 
+  // 棋盘上某一门花色的所有格子（清一色用）
+  function suitCells(grid, suit) {
+    var out = [];
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var t = T(grid, r, c);
+      if (isSuited(t) && t[0] === suit) out.push([r, c]);
+    }
+    return out;
+  }
+
+  /* 合体：两张功能牌互换。返回合体的名字，没有特别效果（各发各的）就返回 null。
+       風 + 風 → cross        十字：一整行加一整列
+       中 + 中 → bigblast     炸 5×5
+       中 + 風 → triple       并排三行（東西）或三列（南北）
+       發 + 發 → storm        随机消 18 张
+       發 + 中 → scatterblast 三处各炸一圈
+       發 + 風 → scatterline  三条线
+     白板不是能发动的牌，和它互换不算合体。 */
+  function comboOf(ta, tb) {
+    if (!isActive(ta) || !isActive(tb)) return null;
+    var wa = isWind(ta), wb = isWind(tb);
+    if (wa && wb) return 'cross';
+    if (ta === 'Z' && tb === 'Z') return 'bigblast';
+    if ((ta === 'Z' && wb) || (tb === 'Z' && wa)) return 'triple';
+    if (ta === 'F' && tb === 'F') return 'storm';
+    if ((ta === 'F' && tb === 'Z') || (ta === 'Z' && tb === 'F')) return 'scatterblast';
+    if ((ta === 'F' && wb) || (tb === 'F' && wa)) return 'scatterline';
+    return null;
+  }
+  function pickDistinct(n, max, rng, keep) {
+    var pool = [], out = keep != null ? [keep] : [];
+    for (var i = 0; i < max; i++) if (i !== keep) pool.push(i);
+    while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+    return out;
+  }
+  /* 合体的波及范围。pivot 是合体发生的格子（被拖动的那张牌落下的地方），other 是另一张牌的格子。
+     返回 { cells, shapes }，shapes 给界面画特效用。 */
+  function comboEffect(name, ta, tb, pivot, grid, rng, cfg, other) {
+    var cells = [], shapes = [], r = pivot[0], c = pivot[1], i, j;
+    var row = function (x) { if (x < 0 || x >= ROWS) return; shapes.push({ shape: 'row', r: x }); for (var k = 0; k < COLS; k++) cells.push([x, k]); };
+    var col = function (x) { if (x < 0 || x >= COLS) return; shapes.push({ shape: 'col', c: x }); for (var k = 0; k < ROWS; k++) cells.push([k, x]); };
+    var block = function (y, x, rad, shape) {
+      shapes.push({ shape: shape, r: y, c: x });
+      for (var a = y - rad; a <= y + rad; a++) for (var b = x - rad; b <= x + rad; b++) {
+        if (a >= 0 && a < ROWS && b >= 0 && b < COLS) cells.push([a, b]);
+      }
+    };
+    var wind = isWind(ta) ? ta : tb, across = wind === 'E' || wind === 'W';
+    if (name === 'cross') { row(r); col(c); }
+    else if (name === 'bigblast') block(r, c, 2, 'bigbomb');
+    else if (name === 'triple') { for (i = -1; i <= 1; i++) { if (across) row(r + i); else col(c + i); } }
+    else if (name === 'storm') {
+      var pool = [];
+      // 两张發財自己不算在随机的 18 张里
+      for (i = 0; i < ROWS; i++) for (j = 0; j < COLS; j++) {
+        if ((i === r && j === c) || (other && i === other[0] && j === other[1])) continue;
+        if (T(grid, i, j)) pool.push([i, j]);
+      }
+      var hits = [];
+      for (i = 0; i < ((cfg && cfg.stormHits) || 18) && pool.length; i++) hits.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+      shapes.push({ shape: 'sparks', cells: hits });
+      cells = cells.concat(hits);
+    }
+    else if (name === 'scatterblast') {
+      block(r, c, 1, 'bomb');
+      for (i = 0; i < 2; i++) block(Math.floor(rng() * ROWS), Math.floor(rng() * COLS), 1, 'bomb');
+    }
+    else if (name === 'scatterline') {
+      pickDistinct(3, across ? ROWS : COLS, rng, across ? r : c).forEach(function (x) { if (across) row(x); else col(x); });
+    }
+    return { cells: cells, shapes: shapes };
+  }
+
   function swapCells(grid, a, b) {
     var x = grid[a[0]][a[1]];
     grid[a[0]][a[1]] = grid[b[0]][b[1]];
     grid[b[0]][b[1]] = x;
   }
 
-  /* 所有能走的交换。kind: 'meld' 换完能成组；'honor' 其中一张是可发动的功能牌 */
+  // 经过 (r,c) 这一格的横竖各三个三连窗口里，有没有成组的
+  function meldAt(grid, r, c) {
+    for (var k = -2; k <= 0; k++) {
+      if (c + k >= 0 && c + k + 2 < COLS && meldKind(T(grid, r, c + k), T(grid, r, c + k + 1), T(grid, r, c + k + 2))) return true;
+      if (r + k >= 0 && r + k + 2 < ROWS && meldKind(T(grid, r + k, c), T(grid, r + k + 1, c), T(grid, r + k + 2, c))) return true;
+    }
+    return false;
+  }
+
+  /* 所有能走的交换。kind: 'meld' 换完能成组；'honor' 其中一张是可发动的功能牌。
+     只在稳定的棋盘上用（盘面上没有现成的组）：判断换完成不成组时，只看被换的两格周围。 */
   function findMoves(grid) {
     var moves = [], r, c, d, a, b, ta, tb;
     var dirs = [[0, 1], [1, 0]];
@@ -1759,7 +2012,7 @@ dialog.sheet::before {
       if (isActive(ta) || isActive(tb)) { moves.push({ a: a, b: b, kind: 'honor' }); continue; }
       if (ta === tb) continue;
       swapCells(grid, a, b);
-      var ok = hasMeld(grid);
+      var ok = meldAt(grid, r, c) || meldAt(grid, r2, c2);
       swapCells(grid, a, b);
       if (ok) moves.push({ a: a, b: b, kind: 'meld' });
     }
@@ -1772,6 +2025,18 @@ dialog.sheet::before {
     var x = rng() * total;
     for (k in weights) { x -= weights[k]; if (x < 0) return k; }
     return k;
+  }
+
+  /* 从奖励表里抽一样。抽到 +moves / +suit 是道具：道具栏里这样还没满就给道具，
+     满了（或者这局没有道具栏）就从表里剩下的牌里再抽一张。返回 { tile } 或 { item }。 */
+  function pickReward(weights, rng, items) {
+    var k = pickWeighted(weights, rng);
+    if (k.charAt(0) !== '+') return { tile: k };
+    var item = k.slice(1);
+    if (items && (items[item] || 0) < ITEMS.cap) return { item: item };
+    var tilesOnly = {};
+    for (var key in weights) if (key.charAt(0) !== '+') tilesOnly[key] = weights[key];
+    return { tile: pickWeighted(tilesOnly, rng) };
   }
 
   function randomSuited(rng) {
@@ -1860,6 +2125,42 @@ dialog.sheet::before {
     return false;
   }
 
+  /* 洗牌道具：原来的牌打乱重排，从几十种排法里挑最好的一种 ——
+     没有当场成组的，可走的组合多，其中碰多；还不够保底的数，就再换掉几张数牌。
+     返回这副牌可走的组合数。 */
+  function goodShuffle(grid, rng, cfg) {
+    var tiles = [], r, c, i, best = null, bestScore = -1;
+    for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) if (grid[r][c]) tiles.push(grid[r][c]);
+    for (var attempt = 0; attempt < 60; attempt++) {
+      for (i = tiles.length - 1; i > 0; i--) {
+        var j = Math.floor(rng() * (i + 1)), x = tiles[i]; tiles[i] = tiles[j]; tiles[j] = x;
+      }
+      i = 0;
+      for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) grid[r][c] = tiles[i++] || null;
+      if (hasMeld(grid)) continue;
+      var moves = findMoves(grid), score = 0;
+      for (i = 0; i < moves.length; i++) {
+        if (moves[i].kind !== 'meld') continue;
+        swapCells(grid, moves[i].a, moves[i].b);
+        var m = findMelds(grid);
+        swapCells(grid, moves[i].a, moves[i].b);
+        score += 1 + (m.kongs.length ? 6 : 0);
+        for (var w = 0; w < m.windows.length; w++) if (m.windows[w].kind === 'pong') { score += 2; break; }
+      }
+      if (score > bestScore) { bestScore = score; best = tiles.slice(); }
+    }
+    if (!best) { shuffleGrid(grid, rng, cfg); return countMeldMoves(grid); }
+    i = 0;
+    for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) grid[r][c] = best[i++] || null;
+    // 牌本身太散、怎么排都不够凑时，和补牌一样保底：趁洗牌换掉几张数牌
+    if (cfg && cfg.floor) {
+      var all = [];
+      for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) if (grid[r][c]) all.push({ tile: grid[r][c], r: r, c: c });
+      keepFloor(grid, all, rng, cfg);
+    }
+    return countMeldMoves(grid);
+  }
+
   /* 掉落 + 补牌。返回每张牌的落点 [{tile, r, c, fromR, isNew}]，fromR 可以是负数（从棋盘上方掉下来）。
      dripType：这一次补牌里带一张这种功能牌下来（没有就传 null）。 */
   function gravity(grid, rng, cfg, dripType) {
@@ -1935,39 +2236,73 @@ dialog.sheet::before {
   var noop = function () {};
 
   /* 一步棋之后的完整结算：发动功能牌 → 消除 → 发奖励 → 掉落 → 连锁，直到棋盘稳定。
-     state: { grid, rng, spawn, pacer }。activate: 要发动的功能牌对象数组（可空）。
+     state: { grid, rng, spawn, pacer, items }。items 是道具栏 { hammer, shuffle, moves, suit }，
+       打出好牌奖的道具直接加在它上面；没有道具栏就只发牌。
+     action: 这一步做了什么 ——
+       { fire: [牌对象…] }   要发动的功能牌（拖动或点两下）；两张都是功能牌时看有没有合体
+       { hammer: [r, c] }    锤子敲掉这一格（是功能牌的话会跟着发动）
+       { suit: [r, c] }      清一色：把这一格那张数牌的花色全消掉
+       { free: true }        这一下不算一步（用道具），不推进匀速补给
+       为了兼容，也可以直接传要发动的牌的数组。
      hooks: onClear / onReward / onFall，都可以返回 Promise，用来播动画。
-     返回 { score, chain, kongs, cleared, melds, rewards, drips } */
-  async function resolve(state, activate, hooks) {
+     返回 { score, chain, kongs, cleared, melds, rewards, drips, combo, items: { 道具名: 挣到几个 } } */
+  async function resolve(state, action, hooks) {
     var grid = state.grid, rng = state.rng || Math.random, cfg = state.spawn || DEFAULT_SPAWN;
     hooks = hooks || {};
+    if (!action) action = {};
+    if (Array.isArray(action)) action = { fire: action };
     var onClear = hooks.onClear || noop, onFall = hooks.onFall || noop, onReward = hooks.onReward || noop;
-    var result = { score: 0, chain: 0, kongs: 0, cleared: 0, melds: 0, rewards: 0, drips: 0 };
+    var result = { score: 0, chain: 0, kongs: 0, cleared: 0, melds: 0, rewards: 0, drips: 0, combo: null, items: {} };
 
     // 匀速补给：到点了，而且棋盘上功能牌不多，这一步的第一次补牌就带一张下来
     var pacer = state.pacer || (state.pacer = newPacer(rng, cfg));
     var dripType = null;
-    pacer.count++;
-    if (pacer.count >= pacer.next && countHonors(grid) < cfg.dripCap) {
-      dripType = pickWeighted(cfg.drip, rng);
-      var fresh = newPacer(rng, cfg);
-      pacer.count = 0; pacer.next = fresh.next;
+    if (!action.free) {
+      pacer.count++;
+      if (pacer.count >= pacer.next && countHonors(grid) < cfg.dripCap) {
+        dripType = pickWeighted(cfg.drip, rng);
+        var fresh = newPacer(rng, cfg);
+        pacer.count = 0; pacer.next = fresh.next;
+      }
     }
 
-    var seeds = [];
-    (activate || []).forEach(function (o) {
-      var p = locate(grid, o);
-      if (p && isActive(o.t)) seeds.push(p);
-    });
+    var seeds = [], preFired = {}, preEvents = [];
+    var firing = (action.fire || []).filter(function (o) { return isActive(o.t) && locate(grid, o); });
+    firing.forEach(function (o) { seeds.push(locate(grid, o)); });
+    if (action.hammer && T(grid, action.hammer[0], action.hammer[1])) {
+      seeds.push(action.hammer);
+      preEvents.push({ kind: 'hammer', r: action.hammer[0], c: action.hammer[1] });
+    }
+    if (action.suit && isSuited(T(grid, action.suit[0], action.suit[1]))) {
+      var suit = T(grid, action.suit[0], action.suit[1])[0], suited = suitCells(grid, suit);
+      seeds = seeds.concat(suited);
+      preEvents.push({ kind: 'suit', suit: suit, r: action.suit[0], c: action.suit[1], cells: suited });
+    }
+    // 合体
+    if (firing.length === 2 && cfg.combos !== false) {
+      var name = comboOf(firing[0].t, firing[1].t);
+      if (name) {
+        var pivot = seeds[0], fx = comboEffect(name, firing[0].t, firing[1].t, pivot, grid, rng, cfg, seeds[1]);
+        preFired[seeds[0][0] + ',' + seeds[0][1]] = true;
+        preFired[seeds[1][0] + ',' + seeds[1][1]] = true;
+        seeds = seeds.concat(fx.cells);
+        preEvents.push({ kind: 'combo', name: name, r: pivot[0], c: pivot[1] });
+        fx.shapes.forEach(function (sh) { preEvents.push(Object.assign({ kind: 'shape' }, sh)); });
+        result.combo = name;
+      }
+    }
 
     var chainRewarded = false;
     for (var guard = 0; guard < 60; guard++) {
       var clear = {}, events = [], pts = 0, meldCells = {}, meldCount = 0, reward = null, key;
       var add = function (cell) { clear[cell[0] + ',' + cell[1]] = cell; };
+      var fired = {};
 
       if (seeds.length) {
         seeds.forEach(add);
         seeds = [];
+        events = preEvents; preEvents = [];
+        fired = preFired; preFired = {};
       } else {
         var m = findMelds(grid);
         if (!m.windows.length) break;
@@ -1991,17 +2326,22 @@ dialog.sheet::before {
 
         // 奖励：杠给大的（紅中或發財）；自己一步凑出四张以上，或者连锁到第四次，给小的。每一轮最多一张。
         if (m.kongs.length) {
-          reward = { cell: m.kongs[0].cells[1], t: pickWeighted(cfg.rewardBig, rng), why: 'kong' };
+          reward = { cell: m.kongs[0].cells[1], table: cfg.rewardBig, why: 'kong' };
         } else if (meldCount >= cfg.multiAt && result.chain === 0) {
-          reward = { cell: m.windows[0].cells[1], t: pickWeighted(cfg.rewardSmall, rng), why: 'multi' };
+          reward = { cell: m.windows[0].cells[1], table: cfg.rewardSmall, why: 'multi' };
         } else if (result.chain === cfg.chainAt - 1 && !chainRewarded) {
-          reward = { cell: m.windows[0].cells[1], t: pickWeighted(cfg.rewardSmall, rng), why: 'chain' };
+          reward = { cell: m.windows[0].cells[1], table: cfg.rewardSmall, why: 'chain' };
           chainRewarded = true;
+        }
+        if (reward) {
+          var got = pickReward(reward.table, rng, state.items);
+          reward.t = got.tile || null;
+          reward.item = got.item || null;
         }
       }
 
       // 被波及的功能牌会接着发动
-      var fired = {}, grew = true;
+      var grew = true;
       while (grew) {
         grew = false;
         for (key in clear) {
@@ -2031,7 +2371,11 @@ dialog.sheet::before {
       await onClear({ cells: cells, events: events, chain: result.chain, pts: pts, reward: reward });
       cells.forEach(function (cell) { grid[cell[0]][cell[1]] = null; });
 
-      if (reward) {
+      if (reward && reward.item) {
+        state.items[reward.item] = (state.items[reward.item] || 0) + 1;
+        result.items[reward.item] = (result.items[reward.item] || 0) + 1;
+        await onReward({ item: reward.item, r: reward.cell[0], c: reward.cell[1], why: reward.why });
+      } else if (reward) {
         var tile = makeTile(reward.t);
         grid[reward.cell[0]][reward.cell[1]] = tile;
         result.rewards++;
@@ -2047,7 +2391,9 @@ dialog.sheet::before {
 
   root.MJCore = {
     ROWS: ROWS, COLS: COLS, PTS: PTS, DEFAULT_SPAWN: DEFAULT_SPAWN, RANDOM_HITS: RANDOM_HITS,
-    isSuited: isSuited, isWild: isWild, isHonor: isHonor, isActive: isActive,
+    ITEMS: ITEMS, newItems: newItems, topUpItems: topUpItems,
+    isSuited: isSuited, isWild: isWild, isHonor: isHonor, isActive: isActive, isWind: isWind,
+    suitCells: suitCells, comboOf: comboOf, comboEffect: comboEffect, pickReward: pickReward, goodShuffle: goodShuffle,
     meldKind: meldKind, isKong: isKong, findMelds: findMelds, hasMeld: hasMeld,
     effectCells: effectCells, swapCells: swapCells, findMoves: findMoves,
     spawnType: spawnType, makeTile: makeTile, countHonors: countHonors, newPacer: newPacer,
@@ -2071,6 +2417,26 @@ dialog.sheet::before {
     'bar.hint': 'Hint',
     'bar.help': 'Rules',
     'bar.menu': 'Menu',
+    'items.aria': 'Items',
+    'items.hammer': 'Hammer',
+    'items.shuffle': 'Dice',
+    'items.moves': '+2 moves',
+    'items.suit': 'Suit',
+    'help.combo': 'Combos',
+    'help.comboHow': 'Swap two gold power tiles with each other and, instead of firing one by one, they merge into something bigger.',
+    'help.c1': '<b>Wind + Wind</b>A cross: one whole row and one whole column.',
+    'help.c2': '<b>Red + Red</b>A big blast, 5×5.',
+    'help.c3': '<b>Red + Wind</b>Three rows side by side (East, West) or three columns (South, North).',
+    'help.c4': '<b>Green + Green</b>Clears 18 random tiles.',
+    'help.c5': '<b>Green + Red</b>Three blasts in three places.',
+    'help.c6': '<b>Green + Wind</b>Sweeps three lines at once.',
+    'help.items': 'Items',
+    'help.itemsHow': 'The row under the board. The number in the corner is how many you have left; you can hold up to 3 of each. Using an item does not cost a move.',
+    'help.i1': '<b>Hammer</b>Press it, then tap a tile to knock it out; press Hammer again to cancel. If it is a power tile, it fires.',
+    'help.i2': '<b>Dice</b>Reshuffles the whole board into a layout that is easy to match.',
+    'help.i3': '<b>+2 moves</b>Two more moves. If you run out of moves while holding one, it is used for you. In pass and play it means "go again".',
+    'help.i4': '<b>Suit</b>Press it, then tap a numbered tile to clear every tile of that suit.',
+    'help.itemsEarn': '<b>Earning items</b>　You start with one Hammer and one Dice, and get one more of each for every level cleared. +2 moves can come from lining up four or more tiles in one move or from a fourth chain; Suit can come from a Kong. Both are a matter of luck, not a sure thing.',
     'bar.aria': 'Actions',
     'hud.aria': 'Score',
     'board.aria': 'Board, 8 rows by 8 columns. Arrow keys move, Enter picks a tile, then an arrow key swaps it.',
@@ -2079,8 +2445,8 @@ dialog.sheet::before {
     'legend.B': '<b>White</b>Wild',
     'legend.F': '<b>Green</b>Random 8',
     'legend.Z': '<b>Red</b>Blast',
-    'legend.EW': '<b>East, West</b>Row',
-    'legend.SN': '<b>South, North</b>Column',
+    'legend.EW': '<b>East, West</b>Right / left',
+    'legend.SN': '<b>South, North</b>Down / up',
     'legend.keys': '<kbd>Arrows</kbd> move　<kbd>Enter</kbd> pick, then an arrow to swap',
 
     'close': 'Close',
@@ -2096,8 +2462,8 @@ dialog.sheet::before {
     'help.powerHow': 'Tiles with a gold face can be fired: drag one, or tap it twice.',
     'help.F': '<b>Green Dragon</b>Clears 8 random tiles.',
     'help.Z': '<b>Red Dragon</b>Blasts the tiles around it.',
-    'help.EW': '<b>East, West</b>Clear their whole row.',
-    'help.SN': '<b>South, North</b>Clear their whole column.',
+    'help.EW': '<b>East, West</b>Each clears only in its own direction: East from itself to the right edge, West to the left edge.',
+    'help.SN': '<b>South, North</b>South clears from itself down to the bottom edge, North up to the top. The nearer the far edge it sits, the further it reaches.',
     'help.B': '<b>White Dragon</b>Wild. It stands in for any numbered tile. No need to fire it: just line it up in a set.',
     'help.note': 'Power tiles caught in a blast or a sweep fire too. Each extra tile cleared scores +10.',
     'help.earn': '<b>Earning power tiles</b>　A Kong leaves a Red or Green Dragon where it was made. Lining up four or more tiles in one move, or reaching a fourth chain, also leaves one. On top of that, one drops in with the new tiles every five to seven moves.',
@@ -2150,6 +2516,23 @@ dialog.sheet::before {
       'reward.multi': '一步四张，奖一张{0}',
       'reward.chain': '连锁四次，奖一张{0}',
       'toast.kongAgain': '杠！{0}再走一步',
+      'toast.again': '加步：{0}再走一步',
+      'bar.soundOn': '声音：开（点一下关掉）',
+      'bar.soundOff': '声音：关（点一下打开）',
+      'items.hammer': '锤子', 'items.shuffle': '骰子', 'items.moves': '加步', 'items.suit': '清一色',
+      'items.pick.hammer': '点一张牌，把它敲掉',
+      'items.pick.suit': '点一张万、条或筒，清掉这一门',
+      'items.suitNeedsSuited': '清一色要点万、条、筒',
+      'items.usedMoves': '加步：多走 {0} 步',
+      'items.autoMoves': '步数用完，自动用了一个加步：再走 {0} 步',
+      'items.usedAgain': '加步：这一步走完再走一步',
+      'items.alreadyAgain': '这一回合已经用过加步了',
+      'items.usedShuffle': '掷骰子，重新洗牌',
+      'rewardItem.kong': '杠！奖一个{0}',
+      'rewardItem.multi': '一步四张，奖一个{0}',
+      'rewardItem.chain': '连锁四次，奖一个{0}',
+      'say.rewardItem': '奖一个{0}',
+      'say.combo': '合体',
       'toast.shuffle': '没牌可凑了，洗牌',
 
       'res.level': '第 {0} 关',
@@ -2197,6 +2580,23 @@ dialog.sheet::before {
       'reward.multi': 'Four in one move. Bonus tile: {0}',
       'reward.chain': 'Fourth chain. Bonus tile: {0}',
       'toast.kongAgain': 'Kong! {0} goes again',
+      'toast.again': '+2 moves: {0} goes again',
+      'bar.soundOn': 'Sound is on (tap to mute)',
+      'bar.soundOff': 'Sound is off (tap to turn on)',
+      'items.hammer': 'Hammer', 'items.shuffle': 'Dice', 'items.moves': '+2 moves', 'items.suit': 'Suit',
+      'items.pick.hammer': 'Tap a tile to knock it out',
+      'items.pick.suit': 'Tap a numbered tile to clear its suit',
+      'items.suitNeedsSuited': 'Suit needs a numbered tile',
+      'items.usedMoves': '+{0} moves',
+      'items.autoMoves': 'Out of moves, so one +2 was used: {0} more moves',
+      'items.usedAgain': 'You will go again after this move',
+      'items.alreadyAgain': 'Already used this turn',
+      'items.usedShuffle': 'Dice rolled: board reshuffled',
+      'rewardItem.kong': 'Kong! Bonus item: {0}',
+      'rewardItem.multi': 'Four in one move. Bonus item: {0}',
+      'rewardItem.chain': 'Fourth chain. Bonus item: {0}',
+      'say.rewardItem': 'bonus item {0}',
+      'say.combo': 'combo',
       'toast.shuffle': 'No moves left. Shuffling',
 
       'res.level': 'Level {0}',
@@ -2237,7 +2637,7 @@ dialog.sheet::before {
 
   var boardEl = $('#board'), tilesEl = $('#tiles'), fxEl = $('#fx'), hudEl = $('#hud');
   var toastEl = $('#toast'), liveEl = $('#live'), tableEl = $('#table');
-  var appEl = $('#app'), barEl = $('.bar'), legendEl = $('.legend');
+  var appEl = $('#app'), barEl = $('.bar'), legendEl = $('.legend'), itemsEl = $('#items');
 
   var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var DUR = reduceMotion
@@ -2250,7 +2650,8 @@ dialog.sheet::before {
 
   var SOLO_MOVES = 20;
   var MOVE_BONUS = 50;
-  function targetFor(level) { return 1500 + 300 * (level - 1); }
+  // 过关分：前几关每关多 300 左右，越往后涨得越快（有了道具，后面的关要更硬一点）
+  function targetFor(level) { var n = level - 1; return 1400 + 300 * n + 20 * n * n; }
 
   var SUIT_NAME = { m: '万', s: '条', p: '筒' };
 
@@ -2315,13 +2716,25 @@ dialog.sheet::before {
 
   /* ---------- 声音：现场合成，不带音频文件 ---------- */
   var ac = null;
+  // 总开关（页面上的喇叭）管着音效和报牌；菜单里的两个勾是细分
+  function soundOn() { return !settings.mute && settings.sound; }
   function audio() {
-    if (!settings.sound) return null;
+    if (!soundOn()) return null;
     try {
-      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === 'suspended') ac.resume();
+      if (!ac || ac.state === 'closed') ac = new (window.AudioContext || window.webkitAudioContext)();
+      // 切到别的应用、来电话、锁屏之后，声音会被系统停掉（suspended 或 interrupted），回来得重新叫醒
+      if (ac.state !== 'running') ac.resume();
     } catch (e) { ac = null; }
     return ac;
+  }
+  /* 手机浏览器只在手指点下去的那一刻才肯放声音、才肯叫醒被停掉的声音，
+     所以每次点按都顺手叫一遍，免得"有时候有声、有时候没声"。
+     苹果手机上另外说明这是游戏的声音：不然拨了静音键只剩报牌有声、音效没声，两样对不上。 */
+  function unlockAudio() {
+    if (settings.mute) return;
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* 没有这个接口就算了 */ }
+    if (settings.sound) audio();
+    primeVoice();
   }
   function tone(freq, dur, type, gain, delay) {
     var a = audio(); if (!a) return;
@@ -2348,7 +2761,7 @@ dialog.sheet::before {
   }
   var SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
   function sfx(name, n) {
-    if (!settings.sound) return;
+    if (!soundOn()) return;
     if (name === 'tick') noise(0.03, 3200, 0.25);
     else if (name === 'swap') { noise(0.04, 2400, 0.3); noise(0.04, 1800, 0.2, 0.06); }
     else if (name === 'bad') tone(150, 0.14, 'square', 0.04);
@@ -2368,7 +2781,7 @@ dialog.sheet::before {
      先用设备自带的中文语音（浏览器的 speechSynthesis，离线也能用，没有延迟）；
      设备上没有中文语音、而页面又开在 Claude 里时，退一步用 Claude 的朗读。两样都没有就不出声。 */
   var VOICE_TEXT = { chow: '吃', pong: '碰', kong: '杠', hu: '胡了' };
-  var synth = null, zhVoice = null, voicesKnown = false, cloudTts = null, voicePrimed = false;
+  var synth = null, zhVoice = null, voicesKnown = false, cloudTts = null, voicePrimed = false, lastUtterance = null;
   try { synth = window.speechSynthesis || null; } catch (e) { synth = null; }
   function zhRank(v) {
     var l = String(v.lang || '').toLowerCase().replace(/_/g, '-');
@@ -2397,7 +2810,7 @@ dialog.sheet::before {
   function voiceAvailable() { return localVoiceReady() || !!cloudTts; }
   // 苹果的浏览器要先在手指点下去的那一刻"开过口"，后面动画里的报牌才放得出来
   function primeVoice() {
-    if (voicePrimed || !settings.voice || !synth) return;
+    if (voicePrimed || settings.mute || !settings.voice || !synth) return;
     voicePrimed = true;
     try {
       var u = new SpeechSynthesisUtterance(' ');
@@ -2407,15 +2820,20 @@ dialog.sheet::before {
   }
   function say(kind) {
     var text = VOICE_TEXT[kind];
-    if (!settings.voice || !text) return;
+    if (settings.mute || !settings.voice || !text) return;
     if (localVoiceReady()) {
       try {
-        if (synth.speaking || synth.pending) synth.cancel();   // 连锁来得快，新的一声顶掉旧的
         var u = new SpeechSynthesisUtterance(text);
         u.lang = zhVoice ? zhVoice.lang : 'zh-CN';
         if (zhVoice) { try { u.voice = zhVoice; } catch (e) { /* 指定不了就让浏览器按语言自己挑 */ } }
         u.rate = 1.1; u.pitch = 1.05; u.volume = 1;
-        synth.speak(u);
+        lastUtterance = u;   // 留个引用，有的浏览器会把还没念完的回收掉
+        var speakNow = function () {
+          try { if (synth.resume) synth.resume(); } catch (e) { /* 不支持就跳过 */ }
+          try { synth.speak(u); } catch (e) { /* 念不出来不影响玩 */ }
+        };
+        // 连锁来得快，新的一声顶掉旧的。刚取消就接着念，有的浏览器会把新的也吞掉，所以隔一拍
+        if (synth.speaking || synth.pending) { synth.cancel(); setTimeout(speakNow, 60); } else speakNow();
       } catch (e) { /* 念不出来不影响玩 */ }
     } else if (cloudTts) {
       try { cloudTts.speak(text, { language: 'zh', rate: 1.2 }).catch(function () {}); } catch (e) { /* 同上 */ }
@@ -2426,8 +2844,7 @@ dialog.sheet::before {
       window.claude.use('tts').then(function (tts) { cloudTts = tts || null; }, function () { cloudTts = null; });
     } catch (e) { cloudTts = null; }
   }
-  window.addEventListener('pointerdown', primeVoice, true);
-  window.addEventListener('keydown', primeVoice, true);
+  ['pointerdown', 'touchend', 'keydown'].forEach(function (type) { window.addEventListener(type, unlockAudio, true); });
 
   /* ---------- 牌局状态 ---------- */
   var state = { grid: null, rng: Math.random, spawn: C.DEFAULT_SPAWN };
@@ -2460,13 +2877,14 @@ dialog.sheet::before {
     }
     if (g.mode === 'solo') {
       if (!(g.level >= 1) || !(g.movesLeft >= 1) || typeof g.levelScore !== 'number' || typeof g.total !== 'number') return false;
-      game = { mode: 'solo', level: g.level | 0, total: g.total, levelScore: g.levelScore, movesLeft: g.movesLeft | 0, target: targetFor(g.level | 0), speedBonus: +g.speedBonus || 0 };
+      game = { mode: 'solo', level: g.level | 0, total: g.total, levelScore: g.levelScore, movesLeft: g.movesLeft | 0, target: targetFor(g.level | 0), speedBonus: +g.speedBonus || 0, items: cleanItems(g.items) };
     } else if (g.mode === 'vs') {
       if (!Array.isArray(g.players) || g.players.length < 2 || g.players.length > 4 || !(g.rounds >= 1) || !(g.round >= 1) || g.round > g.rounds) return false;
       game = {
         mode: 'vs', rounds: g.rounds | 0, round: g.round | 0,
         turn: Math.min(Math.max(g.turn | 0, 0), g.players.length - 1),
-        players: g.players.map(function (p) { return { score: +p.score || 0 }; })
+        players: g.players.map(function (p) { return { score: +p.score || 0, items: cleanItems(p.items) }; }),
+        again: !!g.again
       };
     } else return false;
     state.grid = grid;
@@ -2478,21 +2896,34 @@ dialog.sheet::before {
     return true;
   }
 
-  function newSolo(level, total) {
-    game = { mode: 'solo', level: level || 1, total: total || 0, levelScore: 0, movesLeft: SOLO_MOVES, target: targetFor(level || 1), speedBonus: 0 };
+  // 存档里读出来的道具数：没有就按开局的给，有就夹在 0 和上限之间
+  function cleanItems(x) {
+    var out = C.newItems();
+    if (x && typeof x === 'object') C.ITEMS.kinds.forEach(function (k) { out[k] = Math.max(0, Math.min(C.ITEMS.cap, x[k] | 0)); });
+    return out;
+  }
+  // 结算时奖的道具加在谁的道具栏上：单人是自己，对战是当前这一家
+  function bindItems() {
+    state.items = game.mode === 'solo' ? game.items : game.players[game.turn].items;
+    updateItems();
+  }
+  function newSolo(level, total, items) {
+    game = { mode: 'solo', level: level || 1, total: total || 0, levelScore: 0, movesLeft: SOLO_MOVES, target: targetFor(level || 1), speedBonus: 0, items: items || C.newItems() };
     state.grid = C.newGrid(state.rng, state.spawn);
     state.pacer = C.newPacer(state.rng, state.spawn);
     afterNewBoard();
   }
   function newVersus(n, rounds) {
-    game = { mode: 'vs', players: [], turn: 0, round: 1, rounds: rounds };
-    for (var i = 0; i < n; i++) game.players.push({ score: 0 });
+    game = { mode: 'vs', players: [], turn: 0, round: 1, rounds: rounds, again: false };
+    for (var i = 0; i < n; i++) game.players.push({ score: 0, items: C.newItems() });
     state.grid = C.newGrid(state.rng, state.spawn);
     state.pacer = C.newPacer(state.rng, state.spawn);
     afterNewBoard();
   }
   function afterNewBoard() {
     setSel(null);
+    setMode(null);
+    bindItems();
     renderBoard(true);
     updateHud();
     save();
@@ -2564,7 +2995,7 @@ dialog.sheet::before {
     if (wide) {
       w -= num(as.getPropertyValue('--side-w')) + num(as.columnGap);
     } else {
-      h -= barEl.offsetHeight + hudEl.offsetHeight + legendEl.offsetHeight + num(as.rowGap) * 3;
+      h -= barEl.offsetHeight + hudEl.offsetHeight + itemsEl.offsetHeight + legendEl.offsetHeight + num(as.rowGap) * 4;
     }
     w -= rail * 2; h -= rail * 2;
     if (w <= 0 || h <= 0) return;
@@ -2798,13 +3229,21 @@ dialog.sheet::before {
     var el = fxEl_('chain-tag' + (n >= 4 ? ' hot' : ''), 1000);
     el.innerHTML = t('chain') + '<b>×' + n + '</b>';
   }
-  function beam(kind, index, tone) {
+  // 一道光扫过一行或一列。from、to 是只扫其中一段（格子序号，含两头），不给就是整条
+  function beam(kind, index, tone, from, to) {
     var el = fxEl_('beam ' + kind + ' ' + (tone || 'gold'), 500);
-    if (kind === 'row') el.style.top = (index * ch) + 'px'; else el.style.left = (index * cw) + 'px';
+    var part = from != null;
+    if (kind === 'row') {
+      el.style.top = (index * ch) + 'px';
+      if (part) { el.style.left = (from * cw) + 'px'; el.style.right = ((COLS - 1 - to) * cw) + 'px'; }
+    } else {
+      el.style.left = (index * cw) + 'px';
+      if (part) { el.style.top = (from * ch) + 'px'; el.style.bottom = ((ROWS - 1 - to) * ch) + 'px'; }
+    }
   }
   // 紅中：朱红的一圈炸开
-  function bomb(r, c) {
-    at(fxEl_('bomb', 500), r, c);
+  function bomb(r, c, big) {
+    at(fxEl_('bomb' + (big ? ' big' : ''), 500), r, c);
   }
   // 發財：随机点中的每一张上闪一下翠绿
   function spark(r, c, i) {
@@ -2858,10 +3297,34 @@ dialog.sheet::before {
         } else if (ev.kind === 'fx') {
           if (ev.t === 'Z') bomb(ev.r, ev.c);
           else if (ev.t === 'F') ev.cells.forEach(function (x, i) { spark(x[0], x[1], i); });
-          else if (ev.t === 'E' || ev.t === 'W') beam('row', ev.r, 'ink');
-          else beam('col', ev.c, 'ink');
+          else if (ev.t === 'E') beam('row', ev.r, 'ink', ev.c, COLS - 1);   // 風牌只扫自己那个方向
+          else if (ev.t === 'W') beam('row', ev.r, 'ink', 0, ev.c);
+          else if (ev.t === 'S') beam('col', ev.c, 'ink', ev.r, ROWS - 1);
+          else beam('col', ev.c, 'ink', 0, ev.r);
           said.push(honorName(ev.t));
           if (!loud) loud = 'blast';
+        } else if (ev.kind === 'hammer') {
+          spark(ev.r, ev.c, 0);
+          said.push(t('items.hammer'));
+          if (!loud) loud = 'blast';
+        } else if (ev.kind === 'suit') {
+          ev.cells.forEach(function (x, i) { spark(x[0], x[1], i % 10); });
+          seal(ev.r, ev.c, '清', 'kong');
+          sealAt = [ev.r, ev.c];
+          said.push(t('items.suit'));
+          loud = 'kong';
+        } else if (ev.kind === 'combo') {
+          // 合体：两张功能牌碰在一起，盖一方"合"
+          seal(ev.r, ev.c, '合', 'kong');
+          sealAt = [ev.r, ev.c];
+          said.push(t('say.combo'));
+          loud = 'kong';
+        } else if (ev.kind === 'shape') {
+          if (ev.shape === 'row') beam('row', ev.r, 'gold');
+          else if (ev.shape === 'col') beam('col', ev.c, 'gold');
+          else if (ev.shape === 'bomb') bomb(ev.r, ev.c);
+          else if (ev.shape === 'bigbomb') bomb(ev.r, ev.c, true);
+          else if (ev.shape === 'sparks') ev.cells.forEach(function (x, i) { spark(x[0], x[1], i % 10); });
         }
       });
       if (info.chain >= 2) chainTag(info.chain);
@@ -2915,6 +3378,17 @@ dialog.sheet::before {
 
     // 打得漂亮，原地奖一张功能牌
     onReward: async function (info) {
+      if (info.item) {
+        // 奖的是道具：不落在棋盘上，直接进道具栏
+        rewardRing(info.r, info.c);
+        sfx('reward');
+        updateItems(info.item);
+        var itemName = t('items.' + info.item);
+        toast(t('rewardItem.' + info.why, itemName), 2400);
+        said.push(t('say.rewardItem', itemName));
+        await sleep(reduceMotion ? 140 : 300);
+        return;
+      }
       makeEl(info.tile);
       info.tile.el.classList.add('instant', 'reward');
       place(info.tile, info.r, info.c);
@@ -2975,24 +3449,38 @@ dialog.sheet::before {
 
   async function finishMove(act) {
     said = [];
-    var res = await C.resolve(state, act, hooks);
+    var res = await C.resolve(state, { fire: act }, hooks);
     liveEl.textContent = (said.length ? said.join(L().listJoin) + t('say.sep') : '') + t('say.score', res.score);
-    await afterMove(res);
+    await afterMove(res, false);
   }
 
-  async function afterMove(res) {
+  // free：这一下是用道具，不算一步，对战里也不换人
+  async function afterMove(res, free) {
     if (game.mode === 'solo') {
-      game.movesLeft--;
+      if (!free) game.movesLeft--;
       updateHud();
       if (game.levelScore >= game.target) { await sleep(450); levelClear(); return; }
-      if (game.movesLeft <= 0) { await sleep(450); soloOver(); return; }
-    } else {
+      if (game.movesLeft <= 0) {
+        // 步数用完了但手里还有"加步"：替玩家用掉一个，接着打
+        if (state.items.moves > 0) {
+          state.items.moves--;
+          game.movesLeft += C.ITEMS.movesGain;
+          updateHud(); updateItems('moves');
+          toast(t('items.autoMoves', C.ITEMS.movesGain), 2400);
+          sfx('reward');
+        } else { await sleep(450); soloOver(); return; }
+      }
+    } else if (!free) {
       if (res.kongs > 0) {
         toast(t('toast.kongAgain', seatName(game.turn)));
+      } else if (game.again) {
+        game.again = false;   // 用过"加步"：这一家再走一步
+        toast(t('toast.again', seatName(game.turn)));
       } else {
         game.turn++;
         if (game.turn >= game.players.length) { game.turn = 0; game.round++; }
         if (game.round > game.rounds) { updateHud(); await sleep(450); versusOver(); return; }
+        bindItems();
       }
       updateHud();
     }
@@ -3044,7 +3532,7 @@ dialog.sheet::before {
     sfx('win');
     say('hu');
     saveBest(total, lvl);
-    newSolo(lvl + 1, total);   // 下一关先在后面摆好，弹窗只是报个喜
+    newSolo(lvl + 1, total, C.topUpItems(game.items));   // 下一关先在后面摆好（道具带过去，锤子和骰子各补一个），弹窗只是报个喜
     busy = false;
     showResult(t('res.level', lvl), t('res.clear'),
       '<ul class="tally">' +
@@ -3104,6 +3592,7 @@ dialog.sheet::before {
     var o = tileAt(cell);
     if (!o) return;
     setCursor(cell);
+    if (mode) { aimItem(cell); return; }
     if (!sel) { setSel(cell); sfx('tick'); clearHint(); resumeHint(); return; }
     if (sel[0] === cell[0] && sel[1] === cell[1]) {
       if (C.isActive(o.t)) activateAt(cell); else setSel(null);
@@ -3122,7 +3611,7 @@ dialog.sheet::before {
     try { boardEl.setPointerCapture(e.pointerId); } catch (err) { /* 抓不住也能用 */ }
   });
   boardEl.addEventListener('pointermove', function (e) {
-    if (!drag || drag.swiped || busy) return;
+    if (!drag || drag.swiped || busy || mode) return;   // 正在用锤子、清一色点牌时不认拖动
     var dx = e.clientX - drag.x, dy = e.clientY - drag.y, th = cw * 0.42;
     if (Math.abs(dx) < th && Math.abs(dy) < th) return;
     drag.swiped = true;
@@ -3156,7 +3645,112 @@ dialog.sheet::before {
       tap(cursor);
     } else if (e.key === 'Escape') {
       setSel(null);
+      setMode(null);
     }
+  });
+
+  /* ---------- 道具栏：锤子、骰子、加步、清一色 ---------- */
+  var mode = null;   // 'hammer' 或 'suit'：按了道具，等着点一张牌
+  var itemBtns = {};
+  C.ITEMS.kinds.forEach(function (k) { itemBtns[k] = $('#item-' + k); });
+  function updateItems(bumped) {
+    C.ITEMS.kinds.forEach(function (k) {
+      var n = (state.items && state.items[k]) || 0, btn = itemBtns[k];
+      btn.querySelector('.item-n').textContent = n;
+      btn.classList.toggle('is-empty', n <= 0);
+      btn.setAttribute('aria-disabled', n <= 0 ? 'true' : 'false');
+      btn.classList.toggle('is-armed', mode === k);
+      if (k === bumped && !reduceMotion) {
+        btn.classList.remove('bump'); void btn.offsetWidth; btn.classList.add('bump');
+      }
+    });
+  }
+  function setMode(m) {
+    mode = m || null;
+    boardEl.classList.toggle('targeting', !!mode);
+    C.ITEMS.kinds.forEach(function (k) { itemBtns[k].classList.toggle('is-armed', mode === k); });
+  }
+  function useItem(kind) {
+    if (busy || !state.items || !(state.items[kind] > 0)) { if (!busy) sfx('bad'); return; }
+    if (kind === 'hammer' || kind === 'suit') {
+      if (mode === kind) { setMode(null); return; }
+      setSel(null); clearHint();
+      pauseBonus();          // 慢慢挑牌，这一步不算手快
+      setMode(kind);
+      toast(t('items.pick.' + kind), 2600);
+      sfx('tick');
+      return;
+    }
+    setMode(null);
+    if (kind === 'shuffle') { rollDice(); return; }
+    if (kind === 'moves') {
+      if (game.mode === 'solo') {
+        state.items.moves--;
+        game.movesLeft += C.ITEMS.movesGain;
+        updateHud();
+        toast(t('items.usedMoves', C.ITEMS.movesGain));
+      } else {
+        if (game.again) { toast(t('items.alreadyAgain')); return; }
+        state.items.moves--;
+        game.again = true;
+        toast(t('items.usedAgain'));
+      }
+      updateItems('moves');
+      sfx('reward');
+      save();
+    }
+  }
+  // 骰子：整盘重排，洗出好牌。不算一步，洗完重新计时
+  async function rollDice() {
+    busy = true;
+    setSel(null); clearHint(); stopSpeed();
+    state.items.shuffle--;
+    updateItems('shuffle');
+    C.goodShuffle(state.grid, state.rng, state.spawn);
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var o = state.grid[r][c];
+      if (!o || !o.el) continue;
+      place(o, r, c);
+      // 洗牌时为了保底可能换了几张牌，牌面跟着换
+      if (o.el.getAttribute('data-t') !== o.t) {
+        o.el.setAttribute('data-t', o.t);
+        o.el.querySelector('.tile-face').innerHTML = face(o.t);
+      }
+    }
+    sfx('swap'); sfx('land');
+    toast(t('items.usedShuffle'));
+    await sleep(DUR.swap + 160);
+    save();
+    busy = false;
+    setCursor(cursor);
+    startTurn();
+  }
+  // 按了锤子或清一色之后点中了一张牌
+  async function aimItem(cell) {
+    var o = tileAt(cell), kind = mode;
+    if (!o || busy) return;
+    if (kind === 'suit' && !C.isSuited(o.t)) {
+      sfx('bad');
+      o.el.classList.add('nope');
+      setTimeout(function () { o.el.classList.remove('nope'); }, 300);
+      toast(t('items.suitNeedsSuited'));
+      return;
+    }
+    setMode(null);
+    busy = true;
+    setSel(null); clearHint(); stopSpeed();
+    state.items[kind]--;
+    updateItems(kind);
+    moveMult = 1;
+    said = [];
+    var action = { free: true };
+    action[kind] = cell;
+    var res = await C.resolve(state, action, hooks);
+    liveEl.textContent = (said.length ? said.join(L().listJoin) + t('say.sep') : '') + t('say.score', res.score);
+    await afterMove(res, true);
+  }
+  C.ITEMS.kinds.forEach(function (k) {
+    itemBtns[k].addEventListener('click', function () { useItem(k); });
   });
   boardEl.addEventListener('focus', function () { setCursor(cursor); });
 
@@ -3188,13 +3782,40 @@ dialog.sheet::before {
     newVersus(n, r);
     queueTurnBanner();   // 棋盘中间报一下“轮到東家”
   });
+  // 页面上的喇叭：一下关掉或打开全部声音（音效和报牌）
+  var soundBtn = $('#btn-sound');
+  function refreshSoundBtn() {
+    var off = !!settings.mute;
+    soundBtn.classList.toggle('is-off', off);
+    soundBtn.setAttribute('aria-pressed', off ? 'false' : 'true');
+    soundBtn.setAttribute('aria-label', t(off ? 'bar.soundOff' : 'bar.soundOn'));
+    soundBtn.title = t(off ? 'bar.soundOff' : 'bar.soundOn');
+  }
+  function setMute(off) {
+    settings.mute = !!off;
+    store('mjxxl.settings', settings);
+    refreshSoundBtn();
+    if (settings.mute) {
+      try { if (synth) synth.cancel(); } catch (e) { /* 没在念就算了 */ }
+    } else {
+      voicePrimed = false;
+      unlockAudio();
+      sfx('tick');
+    }
+  }
+  soundBtn.addEventListener('click', function () {
+    // 两样都被菜单里的勾关掉了，按喇叭就一起打开，不然按了没反应
+    if (settings.mute && !settings.sound && !settings.voice) { settings.sound = true; settings.voice = true; }
+    setMute(!settings.mute);
+    if (!settings.mute && !settings.sound && settings.voice) say('pong');
+  });
   $('#opt-sound').addEventListener('change', function (e) {
     settings.sound = e.target.checked; store('mjxxl.settings', settings);
-    if (settings.sound) sfx('tick');
+    if (settings.sound) { if (settings.mute) setMute(false); else sfx('tick'); }
   });
   $('#opt-voice').addEventListener('change', function (e) {
     settings.voice = e.target.checked; store('mjxxl.settings', settings);
-    if (settings.voice) { voicePrimed = false; primeVoice(); say('pong'); }   // 勾上就先听一声
+    if (settings.voice) { if (settings.mute) setMute(false); voicePrimed = false; primeVoice(); say('pong'); }   // 勾上就先听一声
     refreshMenuText();
   });
   ['zh', 'en'].forEach(function (code) {
@@ -3246,6 +3867,7 @@ dialog.sheet::before {
     }
     hudKind = '';
     if (game) updateHud();
+    refreshSoundBtn();
     refreshMenuText();
     queueLayout();
   }
@@ -3253,7 +3875,7 @@ dialog.sheet::before {
   /* ---------- 开局 ---------- */
   if (window.ResizeObserver) {
     var ro = new ResizeObserver(queueLayout);
-    [document.body, barEl, hudEl, legendEl].forEach(function (el) { ro.observe(el); });
+    [document.body, barEl, hudEl, itemsEl, legendEl].forEach(function (el) { ro.observe(el); });
   }
   window.addEventListener('resize', queueLayout);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueLayout);
@@ -3277,6 +3899,7 @@ dialog.sheet::before {
     state: state, getGame: function () { return game; }, isBusy: function () { return busy; },
     tryMove: tryMove, activateAt: activateAt, newSolo: newSolo, newVersus: newVersus,
     lastMult: function () { return moveMult; }, speed: { FAST_MS: FAST_MS, HINT_MS: HINT_MS },
+    items: function () { return state.items; }, useItem: useItem, aimItem: aimItem, getMode: function () { return mode; },
     setLang: function (code) { settings.lang = code === 'en' ? 'en' : 'zh'; applyLang(); }
   };
 })();
