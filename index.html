@@ -542,6 +542,43 @@ body {
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
 }
 
+/* ---------- 手快有奖：下边木框上一条慢慢缩短的金线，右头写着现在走能拿几倍 ---------- */
+.speed {
+  position: absolute; left: 0; right: 0; top: 100%;
+  height: var(--rail);
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s;
+}
+.speed.on { opacity: 1; }
+.speed i {
+  position: absolute; left: 0; right: 0; top: 50%;
+  height: max(3px, calc(var(--rail) * .36));
+  border-radius: 2px;
+  background: var(--brass-hi);
+  box-shadow: 0 0 6px rgba(242, 214, 140, .7);
+  transform: translateY(-50%) scaleX(1);
+  transform-origin: left center;
+}
+.speed.run i { transform: translateY(-50%) scaleX(0); transition: transform var(--speed-ms, 6000ms) linear; }
+.speed.slow i { background: var(--brass); box-shadow: none; }
+.speed b {
+  position: absolute; right: calc(var(--rail) * -1 + 3px); top: 50%;
+  transform: translateY(-50%);
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--lacquer-solid);
+  border: 1px solid var(--brass);
+  color: var(--brass-hi);
+  font-family: var(--font-num);
+  font-size: 12px; font-weight: 700; line-height: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.speed.slow b { color: var(--brass); border-color: var(--brass-deep); }
+.pop.pts small { margin-left: .35em; font-size: .72em; color: var(--ivory-hi); opacity: .9; }
+.tally li.sub { font-size: .9em; opacity: .75; }
+
 /* ---------- 功能牌的效果 ---------- */
 .beam { position: absolute; z-index: 8; border-radius: calc(var(--cw) * .2); animation: beam .44s ease-out forwards; }
 .beam.row { left: 0; right: 0; height: var(--ch); --dir: 90deg; }
@@ -1065,6 +1102,7 @@ dialog.sheet::before {
     <div class="board" id="board" tabindex="0" role="application" data-i18n-aria="board.aria" aria-label="棋盘，8 行 8 列。方向键移动，回车选牌，选中后按方向键交换。">
       <div class="tiles" id="tiles"></div>
       <div class="fx" id="fx" aria-hidden="true"></div>
+      <div class="speed" id="speed" aria-hidden="true"><i></i><b id="speed-label"></b></div>
     </div>
   </main>
 
@@ -1101,6 +1139,8 @@ dialog.sheet::before {
         <dd><span class="chip kong" aria-hidden="true">杠</span><span class="meld-text" data-i18n="help.kong"><b>杠</b>四张一样连成一线，把这一整行（竖着就是整列）全清掉。</span><span class="pts" data-i18n="help.kongPts">再 +100</span></dd></div>
     </dl>
     <p data-i18n="help.chain"><b>连锁</b>　牌掉下来又凑成了组，第二次得分 ×2，第三次 ×3，一路往上乘。</p>
+
+    <p data-i18n="help.speed"><b>手快有奖</b>　单人闯关里，棋盘停稳后 3 秒内走出一步，这一步的得分 ×1.5；6 秒内 ×1.2。棋盘下边那条金线走完，提示就会亮起；等提示亮了、或者自己按了提示才走的，只拿基础分。</p>
 
     <h3 data-i18n="help.power">功能牌</h3>
     <p data-i18n="help.powerHow">金色牌面的能发动：拖它一下，或者点两下。</p>
@@ -2051,6 +2091,7 @@ dialog.sheet::before {
     'help.kong': '<b>Kong</b>Four identical tiles in a line. Clears the whole row, or the whole column if it stands upright.',
     'help.kongPts': '+100 more',
     'help.chain': '<b>Chains</b>　When falling tiles form new sets, the second clear scores ×2, the third ×3, and so on.',
+    'help.speed': '<b>Speed bonus</b>　In solo levels, move within 3 seconds of the board settling and that move scores ×1.5; within 6 seconds, ×1.2. When the gold line under the board runs out, the hint lights up. A move made after the hint shows, or after you press Hint, scores base points only.',
     'help.power': 'Power tiles',
     'help.powerHow': 'Tiles with a gold face can be fired: drag one, or tap it twice.',
     'help.F': '<b>Green Dragon</b>Clears 8 random tiles.',
@@ -2114,6 +2155,7 @@ dialog.sheet::before {
       'res.level': '第 {0} 关',
       'res.clear': '胡了',
       'res.levelScore': '本关得分',
+      'res.speed': '其中手快加成',
       'res.movesBonus': '剩余步数 {0} × {1}',
       'res.total': '累计',
       'res.next': '下一关要 {0} 分。',
@@ -2160,6 +2202,7 @@ dialog.sheet::before {
       'res.level': 'Level {0}',
       'res.clear': 'Level clear',
       'res.levelScore': 'Level score',
+      'res.speed': 'of which speed bonus',
       'res.movesBonus': 'Moves left {0} × {1}',
       'res.total': 'Total',
       'res.next': 'The next level needs {0} points.',
@@ -2417,7 +2460,7 @@ dialog.sheet::before {
     }
     if (g.mode === 'solo') {
       if (!(g.level >= 1) || !(g.movesLeft >= 1) || typeof g.levelScore !== 'number' || typeof g.total !== 'number') return false;
-      game = { mode: 'solo', level: g.level | 0, total: g.total, levelScore: g.levelScore, movesLeft: g.movesLeft | 0, target: targetFor(g.level | 0) };
+      game = { mode: 'solo', level: g.level | 0, total: g.total, levelScore: g.levelScore, movesLeft: g.movesLeft | 0, target: targetFor(g.level | 0), speedBonus: +g.speedBonus || 0 };
     } else if (g.mode === 'vs') {
       if (!Array.isArray(g.players) || g.players.length < 2 || g.players.length > 4 || !(g.rounds >= 1) || !(g.round >= 1) || g.round > g.rounds) return false;
       game = {
@@ -2436,7 +2479,7 @@ dialog.sheet::before {
   }
 
   function newSolo(level, total) {
-    game = { mode: 'solo', level: level || 1, total: total || 0, levelScore: 0, movesLeft: SOLO_MOVES, target: targetFor(level || 1) };
+    game = { mode: 'solo', level: level || 1, total: total || 0, levelScore: 0, movesLeft: SOLO_MOVES, target: targetFor(level || 1), speedBonus: 0 };
     state.grid = C.newGrid(state.rng, state.spawn);
     state.pacer = C.newPacer(state.rng, state.spawn);
     afterNewBoard();
@@ -2453,7 +2496,7 @@ dialog.sheet::before {
     renderBoard(true);
     updateHud();
     save();
-    armHint();
+    startTurn();
   }
 
   /* ---------- 棋盘绘制 ---------- */
@@ -2664,15 +2707,55 @@ dialog.sheet::before {
     var hs = tilesEl.querySelectorAll('.hint');
     for (var i = 0; i < hs.length; i++) hs[i].classList.remove('hint');
   }
-  function armHint() {
+
+  /* 手快有奖（只在单人闯关里算）：棋盘停稳后 FAST_MS 内走出一步，这一步得分 ×MULT_FAST；
+     提示亮起之前（HINT_MS 内）×MULT_OK；提示亮了、自己按了提示、或者中途去翻了玩法和菜单，只拿基础分。 */
+  var FAST_MS = 3000, HINT_MS = 6000, MULT_FAST = 1.5, MULT_OK = 1.2;
+  var turnStart = 0, hintShown = false, noBonus = false, moveMult = 1, speedTimer = null;
+  var speedEl = $('#speed'), speedLabel = $('#speed-label');
+  rootStyle.setProperty('--speed-ms', HINT_MS + 'ms');
+  function stopSpeed() {
+    clearTimeout(speedTimer);
+    speedEl.className = 'speed';
+  }
+  // 棋盘下边那条金线：从满格走到空正好是提示亮起的时候，旁边写着现在走能拿几倍
+  function showSpeed() {
+    stopSpeed();
+    if (!game || game.mode !== 'solo') return;
+    speedLabel.textContent = '×' + MULT_FAST;
+    void speedEl.offsetWidth;
+    speedEl.classList.add('on', 'run');
+    speedTimer = setTimeout(function () {
+      speedEl.classList.add('slow');
+      speedLabel.textContent = '×' + MULT_OK;
+    }, FAST_MS);
+  }
+  // 新的一步开始计时
+  function startTurn() {
     clearHint();
-    hintTimer = setTimeout(showHint, 5000);
+    turnStart = performance.now();
+    hintShown = false; noBonus = false;
+    hintTimer = setTimeout(showHint, HINT_MS);
+    showSpeed();
+  }
+  // 这一步还没走完（换错了、点了一张牌）：提示接着原来的钟走，不重新计时
+  function resumeHint() {
+    clearTimeout(hintTimer);
+    var left = hintShown ? 1500 : Math.max(300, HINT_MS - (performance.now() - turnStart));
+    hintTimer = setTimeout(showHint, left);
+  }
+  function currentMult() {
+    if (!game || game.mode !== 'solo' || hintShown || noBonus) return 1;
+    var waited = performance.now() - turnStart;
+    return waited <= FAST_MS ? MULT_FAST : (waited <= HINT_MS ? MULT_OK : 1);
   }
   function showHint() {
     if (busy || !state.grid) return;
     clearHint();
     var moves = C.findMoves(state.grid);
     if (!moves.length) return;
+    hintShown = true;
+    stopSpeed();
     var melds = moves.filter(function (m) { return m.kind === 'meld'; });
     var pool = melds.length ? melds : moves;
     var m = pool[Math.floor(Math.random() * pool.length)];
@@ -2698,10 +2781,15 @@ dialog.sheet::before {
     el.style.setProperty('--tilt', (Math.random() * 14 - 7).toFixed(1) + 'deg');
   }
   // 得分：一粒小筹码，从印下面冒出来往上飘
-  function points(r, c, pts) {
+  function points(r, c, pts, mult) {
     var el = at(fxEl_('pop pts' + (pts >= 200 ? ' big' : ''), 1000),
       Math.max(0.3, Math.min(ROWS - 0.7, r)), Math.max(0.5, Math.min(COLS - 1.5, c)));
     el.textContent = '+' + pts;
+    if (mult > 1) {
+      var tag = document.createElement('small');
+      tag.textContent = '×' + mult;
+      el.appendChild(tag);
+    }
   }
   // 连锁：钉在上边木框正中
   function chainTag(n) {
@@ -2777,10 +2865,12 @@ dialog.sheet::before {
         }
       });
       if (info.chain >= 2) chainTag(info.chain);
+      var pts = Math.round(info.pts * moveMult);   // 基础分是 10 的倍数，乘 1.2 或 1.5 都是整数
       // 分数跟在印的正下方；没有印（只是功能牌炸的）就落在这一片的中间
       var ctr = sealAt || mid(info.cells);
-      points(ctr[0] + (sealAt ? (loud === 'kong' ? 1.2 : 0.92) : 0), ctr[1], info.pts);
-      addScore(info.pts);
+      points(ctr[0] + (sealAt ? (loud === 'kong' ? 1.2 : 0.92) : 0), ctr[1], pts, moveMult);
+      addScore(pts);
+      if (pts > info.pts) game.speedBonus = (game.speedBonus || 0) + (pts - info.pts);
 
       info.cells.forEach(function (cell) {
         var o = tileAt(cell);
@@ -2849,6 +2939,7 @@ dialog.sheet::before {
     if (busy || !inBounds(a) || !inBounds(b)) return;
     var g = state.grid, oa = g[a[0]][a[1]], ob = g[b[0]][b[1]];
     if (!oa || !ob) return;
+    var mult = currentMult();   // 出手的那一刻定倍数，后面的动画不算时间
     busy = true;
     setSel(null); clearHint();
     C.swapCells(g, a, b);
@@ -2864,15 +2955,19 @@ dialog.sheet::before {
       await sleep(Math.max(DUR.swap, 280));
       oa.el.classList.remove('nope'); ob.el.classList.remove('nope');
       busy = false;
-      armHint();
+      resumeHint();
       return;
     }
+    moveMult = mult;
+    stopSpeed();
     await finishMove(act);
   }
 
   async function activateAt(cell) {
     var o = tileAt(cell);
     if (busy || !o || !C.isActive(o.t)) return;
+    moveMult = currentMult();
+    stopSpeed();
     busy = true;
     setSel(null); clearHint();
     await finishMove([o]);
@@ -2905,7 +3000,7 @@ dialog.sheet::before {
     save();
     busy = false;
     setCursor(cursor);
-    armHint();
+    startTurn();
   }
 
   async function ensureMoves() {
@@ -2931,6 +3026,7 @@ dialog.sheet::before {
     $('#result-title').textContent = title;
     $('#result-body').innerHTML = bodyHtml;
     $('#result-ok').textContent = okLabel;
+    stopSpeed();
     openDialog(dlgResult);
   }
   function openDialog(d) {
@@ -2944,7 +3040,7 @@ dialog.sheet::before {
 
   function levelClear() {
     var bonus = game.movesLeft * MOVE_BONUS;
-    var lvl = game.level, ls = game.levelScore, total = game.total + ls + bonus;
+    var lvl = game.level, ls = game.levelScore, total = game.total + ls + bonus, quick = game.speedBonus || 0;
     sfx('win');
     say('hu');
     saveBest(total, lvl);
@@ -2953,6 +3049,7 @@ dialog.sheet::before {
     showResult(t('res.level', lvl), t('res.clear'),
       '<ul class="tally">' +
       '<li><span>' + t('res.levelScore') + '</span><span>' + ls + '</span></li>' +
+      (quick ? '<li class="sub"><span>' + t('res.speed') + '</span><span>' + quick + '</span></li>' : '') +
       '<li><span>' + t('res.movesBonus', bonus / MOVE_BONUS, MOVE_BONUS) + '</span><span>+' + bonus + '</span></li>' +
       '<li class="total"><span>' + t('res.total') + '</span><span>' + total + '</span></li>' +
       '</ul><p>' + t('res.next', targetFor(lvl + 1)) + '</p>',
@@ -3007,7 +3104,7 @@ dialog.sheet::before {
     var o = tileAt(cell);
     if (!o) return;
     setCursor(cell);
-    if (!sel) { setSel(cell); sfx('tick'); clearHint(); armHint(); return; }
+    if (!sel) { setSel(cell); sfx('tick'); clearHint(); resumeHint(); return; }
     if (sel[0] === cell[0] && sel[1] === cell[1]) {
       if (C.isActive(o.t)) activateAt(cell); else setSel(null);
       return;
@@ -3066,8 +3163,11 @@ dialog.sheet::before {
   /* ---------- 顶栏、菜单 ---------- */
   var dlgHelp = $('#dlg-help'), dlgMenu = $('#dlg-menu');
   $('#btn-hint').addEventListener('click', function () { showHint(); });
-  $('#btn-help').addEventListener('click', function () { openDialog(dlgHelp); });
+  // 翻玩法、开菜单的时候棋盘还看得见，所以这一步不再算手快
+  function pauseBonus() { noBonus = true; stopSpeed(); }
+  $('#btn-help').addEventListener('click', function () { pauseBonus(); openDialog(dlgHelp); });
   $('#btn-menu').addEventListener('click', function () {
+    pauseBonus();
     $('#opt-sound').checked = !!settings.sound;
     $('#opt-index').checked = !!settings.index;
     $('#opt-voice').checked = !!settings.voice;
@@ -3112,6 +3212,7 @@ dialog.sheet::before {
   dlgResult.addEventListener('close', function () {
     if (busy) return;
     dealIn();
+    startTurn();   // 结算关掉才开始算这一步的时间
     if (game && game.mode === 'vs') queueTurnBanner();
   });
   // 点弹窗外面的暗处也能关
@@ -3175,6 +3276,7 @@ dialog.sheet::before {
   window.MJGame = {
     state: state, getGame: function () { return game; }, isBusy: function () { return busy; },
     tryMove: tryMove, activateAt: activateAt, newSolo: newSolo, newVersus: newVersus,
+    lastMult: function () { return moveMult; }, speed: { FAST_MS: FAST_MS, HINT_MS: HINT_MS },
     setLang: function (code) { settings.lang = code === 'en' ? 'en' : 'zh'; applyLang(); }
   };
 })();
