@@ -183,6 +183,10 @@ body {
 .stat { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 7px 14px 8px; }
 .stat + .stat { border-left: 1px solid rgba(239, 232, 210, .1); }
 .stat-label { font-size: 12px; line-height: 16px; color: var(--on-felt-dim); white-space: nowrap; }
+/* 计分牌里常驻的总分：和"得分 / 过关分"同一行，靠右 */
+.stat-label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; min-width: 0; }
+.stat-total { white-space: nowrap; }
+.stat-total b { margin-left: 3px; font-family: var(--font-num); font-size: 13px; font-weight: 700; color: var(--brass-hi); font-variant-numeric: tabular-nums; display: inline-block; }
 .stat-value { font-size: 22px; line-height: 26px; white-space: nowrap; }
 .stat-value small { font-family: var(--font-num); font-size: 13px; font-weight: 400; color: var(--on-felt-dim); margin-left: 5px; }
 .stat-level .stat-value { font-family: var(--font-display); font-size: 23px; letter-spacing: .04em; }
@@ -1250,7 +1254,7 @@ dialog.sheet::before {
     <p class="lead" data-i18n="help.lead">拖动一张牌，或先后点两张相邻的牌，让它们换位置。换完后<strong>横着或竖着连在一起的三张</strong>能成一组，就消掉。</p>
     <dl class="rules melds">
       <div><dt><span class="mini" data-tile="m3"></span><span class="mini" data-tile="m4"></span><span class="mini" data-tile="m5"></span></dt>
-        <dd><span class="chip chow" aria-hidden="true">吃</span><span class="meld-text" data-i18n="help.chow"><b>吃</b>同花色的三张顺子，前后顺序不限。</span><span class="pts">+30</span></dd></div>
+        <dd><span class="chip chow" aria-hidden="true">吃</span><span class="meld-text" data-i18n="help.chow"><b>吃</b>同花色的三张顺子，前后顺序不限。一次只吃三张：四张连着时只消其中三张。</span><span class="pts">+30</span></dd></div>
       <div><dt><span class="mini" data-tile="p7"></span><span class="mini" data-tile="p7"></span><span class="mini" data-tile="p7"></span></dt>
         <dd><span class="chip pong" aria-hidden="true">碰</span><span class="meld-text" data-i18n="help.pong"><b>碰</b>三张一样的牌。</span><span class="pts">+50</span></dd></div>
       <div><dt><span class="mini" data-tile="s2"></span><span class="mini" data-tile="s2"></span><span class="mini" data-tile="s2"></span><span class="mini" data-tile="s2"></span></dt>
@@ -1270,7 +1274,7 @@ dialog.sheet::before {
       <div><dt><span class="mini" data-tile="B"></span></dt><dd data-i18n="help.B"><b>白板</b>万能牌，能顶替任何一张万、条、筒。不用发动，凑进一组里就行。</dd></div>
     </dl>
     <p class="note" data-i18n="help.note">被炸到、扫到的功能牌会跟着发动。每消掉一张额外的牌 +10。</p>
-    <p data-i18n="help.earn"><b>功能牌怎么来</b>　打出杠，原地奖一张紅中或發財。自己一步凑出四张以上（比如四连顺），或者连锁到第四次，也奖一张。另外每隔五到七步，补牌时会带一张下来。</p>
+    <p data-i18n="help.earn"><b>功能牌怎么来</b>　打出杠，原地奖一张紅中或發財。自己一步同时凑出两组（比如拐角形），或者连锁到第四次，也奖一张。另外每隔五到七步，补牌时会带一张下来。</p>
 
     <h3 data-i18n="help.combo">合体</h3>
     <p data-i18n="help.comboHow">把两张金色的功能牌互相换位，就不是各发各的，而是合成一招更大的。</p>
@@ -1291,10 +1295,10 @@ dialog.sheet::before {
       <div><dt><span class="chip-item">+2</span></dt><dd data-i18n="help.i3"><b>加步</b>多走两步。步数用完时手里还有，会自动替你用掉。对战里是"再走一步"。</dd></div>
       <div><dt><span class="chip-item">清</span></dt><dd data-i18n="help.i4"><b>清一色</b>按一下，再点一张万、条或筒，把这一门花色全部消掉。</dd></div>
     </dl>
-    <p data-i18n="help.itemsEarn"><b>道具怎么来</b>　锤子和骰子开局各有一个，每过一关各补一个。加步要靠一步凑出四张以上或连锁四次来挣，清一色要靠打出杠来挣，都是碰运气，不是每次都给。</p>
+    <p data-i18n="help.itemsEarn"><b>道具怎么来</b>　锤子和骰子开局各有一个，每过一关各补一个。加步要靠一步同时凑出两组或连锁四次来挣，清一色要靠打出杠来挣，都是碰运气，不是每次都给。</p>
 
     <h3 data-i18n="help.modes">两种玩法</h3>
-    <p data-i18n="help.solo"><b>单人闯关</b>　每关 20 步，达到目标分就过关，剩下的步数每步折 50 分。</p>
+    <p data-i18n="help.solo"><b>单人闯关</b>　每关给 20 步和一个过关分，够分就过关，过关时剩下的步数带到下一关。关卡没有尽头，过关分一关比一关高，看你能走多远。</p>
     <p data-i18n="help.vs"><b>本地对战</b>　2 到 4 人用同一台设备轮流走，按东南西北入座。打出杠的人再走一步，回合走完分高者赢。</p>
   </div>
   <form method="dialog" class="sheet-actions"><button class="btn btn-primary" value="ok" data-i18n="help.ok">知道了</button></form>
@@ -1309,7 +1313,7 @@ dialog.sheet::before {
   <div class="sheet-body">
     <section class="menu-block">
       <h3 data-i18n="menu.solo">单人闯关</h3>
-      <p><span data-i18n="menu.soloText">每关 20 步，够分过关。</span><span id="best-line"></span></p>
+      <p><span data-i18n="menu.soloText">每关 20 步，剩下的带到下一关，关卡没有尽头。</span><span id="best-line"></span></p>
       <button type="button" class="btn btn-primary" id="start-solo" data-i18n="menu.startSolo">从第一关新开</button>
     </section>
 
@@ -1752,7 +1756,7 @@ dialog.sheet::before {
   var SUITS = ['m', 's', 'p'];
 
   // 计分
-  var PTS = { chow: 30, pong: 50, kongBonus: 100, blast: 10 };
+  var PTS = { chow: 30, pong: 50, kong: 200, blast: 10 };
 
   var RANDOM_HITS = 8;   // 發財随机消掉的张数（不算它自己）
   // 棋盘外的道具：开局各带几个、每过一关各补几个、每样最多攒几个、一个"加步"加几步
@@ -1777,7 +1781,7 @@ dialog.sheet::before {
     dripCap: 3,              // 棋盘上已有这么多张功能牌，就先不补
     floor: 8,                // 保底：补完牌后可走的组合不到这个数，就把刚补进来的牌换几张
     floorPong: 0.5,          // 保底换牌时，有这么大的概率照着旁边的牌补一张一样的（碰最容易看见）
-    multiAt: 4,              // 自己一步凑出这么多张（不算连锁掉下来的），奖一张
+    multiAt: 4,              // 自己一步凑出这么多张（不算连锁掉下来的），奖一张。一组是三张，所以超过三张就是同时凑出了两组
     chainAt: 4,              // 连锁到第几次，奖一张
     stormHits: 18,           // 發財 + 發財 随机消掉的张数
     combos: true,            // 两张功能牌互换算合体
@@ -1831,40 +1835,44 @@ dialog.sheet::before {
     return true;
   }
 
-  /* 找出棋盘上所有成组的地方。
+  /* 找出棋盘上所有成组的地方。和打麻将一样，一组牌就是一组：
+       吃、碰都是三张，杠是四张；同一条线上一张牌只属于一组。
+       所以一二三四万连成一排时只吃其中三张，不会四张一起消。
+     同一条线上有重叠时的取舍：先认杠，再认碰，最后认吃；同一种里先认含 prefer 格子的
+     （prefer 是玩家刚换过的两格），再按从左到右、从上到下。
+     横着的一组和竖着的一组可以共用一张牌（拐角形），那是两组。
      返回 { windows:[{cells:[[r,c]×3], kind, dir}], kongs:[{cells:[[r,c]×4], dir, line}] } */
-  function findMelds(grid) {
-    var windows = [], kongs = [], r, c, k;
-    for (r = 0; r < ROWS; r++) {
-      for (c = 0; c + 2 < COLS; c++) {
-        k = meldKind(T(grid, r, c), T(grid, r, c + 1), T(grid, r, c + 2));
-        if (k) windows.push({ cells: [[r, c], [r, c + 1], [r, c + 2]], kind: k, dir: 'h' });
+  function findMelds(grid, prefer) {
+    var windows = [], kongs = [], pref = {};
+    (prefer || []).forEach(function (p) { pref[p[0] + ',' + p[1]] = 1; });
+    // 一条线：len 格，at(i) 给出第 i 格的坐标
+    function scanLine(len, at, dir, line) {
+      var used = [], i, k, cs;
+      var free = function (from, n) { for (var x = from; x < from + n; x++) if (used[x]) return false; return true; };
+      var take = function (from, n) { for (var x = from; x < from + n; x++) used[x] = true; };
+      var typeAt = function (x) { var p = at(x); return T(grid, p[0], p[1]); };
+      for (i = 0; i + 3 < len; i++) {
+        if (isKong(typeAt(i), typeAt(i + 1), typeAt(i + 2), typeAt(i + 3))) {
+          kongs.push({ cells: [at(i), at(i + 1), at(i + 2), at(i + 3)], dir: dir, line: line });
+          take(i, 4);
+          break;   // 杠会清掉整条线，同一条线只算一次
+        }
       }
-      for (c = 0; c + 3 < COLS; c++) {
-        if (isKong(T(grid, r, c), T(grid, r, c + 1), T(grid, r, c + 2), T(grid, r, c + 3))) {
-          kongs.push({ cells: [[r, c], [r, c + 1], [r, c + 2], [r, c + 3]], dir: 'h', line: r });
+      var kinds = ['pong', 'chow'];
+      for (k = 0; k < 2; k++) for (var pass = 0; pass < 2; pass++) {
+        for (i = 0; i + 2 < len; i++) {
+          if (!free(i, 3) || meldKind(typeAt(i), typeAt(i + 1), typeAt(i + 2)) !== kinds[k]) continue;
+          cs = [at(i), at(i + 1), at(i + 2)];
+          var liked = pref[cs[0][0] + ',' + cs[0][1]] || pref[cs[1][0] + ',' + cs[1][1]] || pref[cs[2][0] + ',' + cs[2][1]];
+          if (pass === 0 && !liked) continue;
+          windows.push({ cells: cs, kind: kinds[k], dir: dir });
+          take(i, 3);
         }
       }
     }
-    for (c = 0; c < COLS; c++) {
-      for (r = 0; r + 2 < ROWS; r++) {
-        k = meldKind(T(grid, r, c), T(grid, r + 1, c), T(grid, r + 2, c));
-        if (k) windows.push({ cells: [[r, c], [r + 1, c], [r + 2, c]], kind: k, dir: 'v' });
-      }
-      for (r = 0; r + 3 < ROWS; r++) {
-        if (isKong(T(grid, r, c), T(grid, r + 1, c), T(grid, r + 2, c), T(grid, r + 3, c))) {
-          kongs.push({ cells: [[r, c], [r + 1, c], [r + 2, c], [r + 3, c]], dir: 'v', line: c });
-        }
-      }
-    }
-    // 连着五张一样会被扫成两个杠，同一条线只算一次
-    var seen = {};
-    kongs = kongs.filter(function (g) {
-      var key = g.dir + g.line;
-      if (seen[key]) return false;
-      seen[key] = true;
-      return true;
-    });
+    var r, c;
+    for (r = 0; r < ROWS; r++) scanLine(COLS, (function (row) { return function (i) { return [row, i]; }; })(r), 'h', r);
+    for (c = 0; c < COLS; c++) scanLine(ROWS, (function (col) { return function (i) { return [i, col]; }; })(c), 'v', c);
     return { windows: windows, kongs: kongs };
   }
 
@@ -2240,6 +2248,7 @@ dialog.sheet::before {
        打出好牌奖的道具直接加在它上面；没有道具栏就只发牌。
      action: 这一步做了什么 ——
        { fire: [牌对象…] }   要发动的功能牌（拖动或点两下）；两张都是功能牌时看有没有合体
+       { moved: [[r,c],[r,c]] } 玩家刚换过的两格（一条线上有重叠的组时，先认含这两格的）
        { hammer: [r, c] }    锤子敲掉这一格（是功能牌的话会跟着发动）
        { suit: [r, c] }      清一色：把这一格那张数牌的花色全消掉
        { free: true }        这一下不算一步（用道具），不推进匀速补给
@@ -2304,8 +2313,9 @@ dialog.sheet::before {
         events = preEvents; preEvents = [];
         fired = preFired; preFired = {};
       } else {
-        var m = findMelds(grid);
-        if (!m.windows.length) break;
+        // 第一轮是玩家自己凑的：线上有重叠时，先认他刚动过的那张所在的一组
+        var m = findMelds(grid, result.chain === 0 ? action.moved : null);
+        if (!m.windows.length && !m.kongs.length) break;
         m.windows.forEach(function (w) {
           w.cells.forEach(function (cell) {
             add(cell);
@@ -2317,9 +2327,14 @@ dialog.sheet::before {
           events.push({ kind: w.kind, cells: w.cells, dir: w.dir, pts: PTS[w.kind] });
         });
         m.kongs.forEach(function (g) {
-          pts += PTS.kongBonus;
+          pts += PTS.kong;
           result.kongs++;
-          events.push({ kind: 'kong', cells: g.cells, dir: g.dir, line: g.line, pts: PTS.kongBonus });
+          result.melds++;
+          g.cells.forEach(function (cell) {
+            var k = cell[0] + ',' + cell[1];
+            if (!meldCells[k]) { meldCells[k] = 1; meldCount++; }
+          });
+          events.push({ kind: 'kong', cells: g.cells, dir: g.dir, line: g.line, pts: PTS.kong });
           // 杠：横着杠清整行，竖着杠清整列
           for (var k = 0; k < (g.dir === 'h' ? COLS : ROWS); k++) add(g.dir === 'h' ? [g.line, k] : [k, g.line]);
         });
@@ -2436,7 +2451,7 @@ dialog.sheet::before {
     'help.i2': '<b>Dice</b>Reshuffles the whole board into a layout that is easy to match.',
     'help.i3': '<b>+2 moves</b>Two more moves. If you run out of moves while holding one, it is used for you. In pass and play it means "go again".',
     'help.i4': '<b>Suit</b>Press it, then tap a numbered tile to clear every tile of that suit.',
-    'help.itemsEarn': '<b>Earning items</b>　You start with one Hammer and one Dice, and get one more of each for every level cleared. +2 moves can come from lining up four or more tiles in one move or from a fourth chain; Suit can come from a Kong. Both are a matter of luck, not a sure thing.',
+    'help.itemsEarn': '<b>Earning items</b>　You start with one Hammer and one Dice, and get one more of each for every level cleared. +2 moves can come from making two sets in one move or from a fourth chain; Suit can come from a Kong. Both are a matter of luck, not a sure thing.',
     'bar.aria': 'Actions',
     'hud.aria': 'Score',
     'board.aria': 'Board, 8 rows by 8 columns. Arrow keys move, Enter picks a tile, then an arrow key swaps it.',
@@ -2452,7 +2467,7 @@ dialog.sheet::before {
     'close': 'Close',
     'help.title': 'How to play',
     'help.lead': 'Drag a tile, or tap two neighbouring tiles, to swap them. If the swap leaves <strong>three in a line, across or down</strong>, that makes a set and they clear.',
-    'help.chow': '<b>Chow</b>Three in sequence in one suit, in any order.',
+    'help.chow': '<b>Chow</b>Three in sequence in one suit, in any order. A Chow is always three tiles: with four in a row, only three of them clear.',
     'help.pong': '<b>Pung</b>Three identical tiles.',
     'help.kong': '<b>Kong</b>Four identical tiles in a line. Clears the whole row, or the whole column if it stands upright.',
     'help.kongPts': '+100 more',
@@ -2466,15 +2481,15 @@ dialog.sheet::before {
     'help.SN': '<b>South, North</b>South clears from itself down to the bottom edge, North up to the top. The nearer the far edge it sits, the further it reaches.',
     'help.B': '<b>White Dragon</b>Wild. It stands in for any numbered tile. No need to fire it: just line it up in a set.',
     'help.note': 'Power tiles caught in a blast or a sweep fire too. Each extra tile cleared scores +10.',
-    'help.earn': '<b>Earning power tiles</b>　A Kong leaves a Red or Green Dragon where it was made. Lining up four or more tiles in one move, or reaching a fourth chain, also leaves one. On top of that, one drops in with the new tiles every five to seven moves.',
+    'help.earn': '<b>Earning power tiles</b>　A Kong leaves a Red or Green Dragon where it was made. Making two sets in one move (an L or T shape, say), or reaching a fourth chain, also leaves one. On top of that, one drops in with the new tiles every five to seven moves.',
     'help.modes': 'Two ways to play',
-    'help.solo': '<b>Solo levels</b>　20 moves per level. Reach the target score to clear it; each unused move is worth 50 points.',
+    'help.solo': '<b>Solo levels</b>　Each level gives you 20 moves and a target score. Moves you have left when you clear a level carry over to the next one. The levels never end: the target just keeps climbing, so the question is how far you can get.',
     'help.vs': '<b>Pass and play</b>　2 to 4 players share one device, seated East, South, West, North. A Kong earns another move. Highest score after the last round wins.',
     'help.ok': 'Got it',
 
     'menu.title': 'Menu',
     'menu.solo': 'Solo levels',
-    'menu.soloText': '20 moves per level; reach the target to clear it. ',
+    'menu.soloText': '20 moves per level; unused moves carry over. The levels never end. ',
     'menu.startSolo': 'Start from level 1',
     'menu.vs': 'Pass and play',
     'menu.vsText': 'Take turns on one device. A Kong earns another move.',
@@ -2500,7 +2515,7 @@ dialog.sheet::before {
 
       'hud.level': '关卡',
       'hud.levelValue': '第{b}关',
-      'hud.score': '得分 / 过关分',
+      'hud.score': '本关',
       'hud.meter': '过关进度',
       'hud.moves': '剩余步数',
       'vs.turn': '轮到{b}',
@@ -2513,7 +2528,7 @@ dialog.sheet::before {
       'say.sep': '，',
 
       'reward.kong': '杠！奖一张{0}',
-      'reward.multi': '一步四张，奖一张{0}',
+      'reward.multi': '一步两组，奖一张{0}',
       'reward.chain': '连锁四次，奖一张{0}',
       'toast.kongAgain': '杠！{0}再走一步',
       'toast.again': '加步：{0}再走一步',
@@ -2529,7 +2544,7 @@ dialog.sheet::before {
       'items.alreadyAgain': '这一回合已经用过加步了',
       'items.usedShuffle': '掷骰子，重新洗牌',
       'rewardItem.kong': '杠！奖一个{0}',
-      'rewardItem.multi': '一步四张，奖一个{0}',
+      'rewardItem.multi': '一步两组，奖一个{0}',
       'rewardItem.chain': '连锁四次，奖一个{0}',
       'say.rewardItem': '奖一个{0}',
       'say.combo': '合体',
@@ -2539,8 +2554,10 @@ dialog.sheet::before {
       'res.clear': '胡了',
       'res.levelScore': '本关得分',
       'res.speed': '其中手快加成',
-      'res.movesBonus': '剩余步数 {0} × {1}',
-      'res.total': '累计',
+      'res.carry': '剩下的 {0} 步带到下一关，下一关共 {1} 步。',
+      'res.noCarry': '下一关 {0} 步。',
+      'res.total': '总分',
+      'hud.total': '总分',
       'res.next': '下一关要 {0} 分。',
       'res.goNext': '进第 {0} 关',
       'res.out': '步数用完了',
@@ -2564,7 +2581,7 @@ dialog.sheet::before {
 
       'hud.level': 'Level',
       'hud.levelValue': '{b}',
-      'hud.score': 'Score / Target',
+      'hud.score': 'Score',
       'hud.meter': 'Progress to target',
       'hud.moves': 'Moves left',
       'vs.turn': '{b} to play',
@@ -2577,7 +2594,7 @@ dialog.sheet::before {
       'say.sep': ': ',
 
       'reward.kong': 'Kong! Bonus tile: {0}',
-      'reward.multi': 'Four in one move. Bonus tile: {0}',
+      'reward.multi': 'Two sets in one move. Bonus tile: {0}',
       'reward.chain': 'Fourth chain. Bonus tile: {0}',
       'toast.kongAgain': 'Kong! {0} goes again',
       'toast.again': '+2 moves: {0} goes again',
@@ -2593,7 +2610,7 @@ dialog.sheet::before {
       'items.alreadyAgain': 'Already used this turn',
       'items.usedShuffle': 'Dice rolled: board reshuffled',
       'rewardItem.kong': 'Kong! Bonus item: {0}',
-      'rewardItem.multi': 'Four in one move. Bonus item: {0}',
+      'rewardItem.multi': 'Two sets in one move. Bonus item: {0}',
       'rewardItem.chain': 'Fourth chain. Bonus item: {0}',
       'say.rewardItem': 'bonus item {0}',
       'say.combo': 'combo',
@@ -2603,8 +2620,10 @@ dialog.sheet::before {
       'res.clear': 'Level clear',
       'res.levelScore': 'Level score',
       'res.speed': 'of which speed bonus',
-      'res.movesBonus': 'Moves left {0} × {1}',
+      'res.carry': 'Your {0} unused moves carry over: {1} moves next level.',
+      'res.noCarry': '{0} moves next level.',
       'res.total': 'Total',
+      'hud.total': 'Total',
       'res.next': 'The next level needs {0} points.',
       'res.goNext': 'On to level {0}',
       'res.out': 'Out of moves',
@@ -2649,9 +2668,8 @@ dialog.sheet::before {
   rootStyle.setProperty('--fall', DUR.fall + 'ms');
 
   var SOLO_MOVES = 20;
-  var MOVE_BONUS = 50;
   // 过关分：前几关每关多 300 左右，越往后涨得越快（有了道具，后面的关要更硬一点）
-  function targetFor(level) { var n = level - 1; return 1400 + 300 * n + 20 * n * n; }
+  function targetFor(level) { var n = level - 1; return 1300 + 300 * n + 15 * n * n; }
 
   var SUIT_NAME = { m: '万', s: '条', p: '筒' };
 
@@ -2907,8 +2925,9 @@ dialog.sheet::before {
     state.items = game.mode === 'solo' ? game.items : game.players[game.turn].items;
     updateItems();
   }
-  function newSolo(level, total, items) {
-    game = { mode: 'solo', level: level || 1, total: total || 0, levelScore: 0, movesLeft: SOLO_MOVES, target: targetFor(level || 1), speedBonus: 0, items: items || C.newItems() };
+  // carry：上一关剩下带过来的步数
+  function newSolo(level, total, items, carry) {
+    game = { mode: 'solo', level: level || 1, total: total || 0, levelScore: 0, movesLeft: SOLO_MOVES + (carry || 0), target: targetFor(level || 1), speedBonus: 0, items: items || C.newItems() };
     state.grid = C.newGrid(state.rng, state.spawn);
     state.pacer = C.newPacer(state.rng, state.spawn);
     afterNewBoard();
@@ -3020,7 +3039,8 @@ dialog.sheet::before {
       html =
         '<div class="stat stat-level"><span class="stat-label">' + t('hud.level') + '</span><span class="stat-value">' +
         t('hud.levelValue').replace('{b}', '<b class="num" data-k="level"></b>') + '</span></div>' +
-        '<div class="stat stat-score"><span class="stat-label">' + t('hud.score') + '</span>' +
+        '<div class="stat stat-score"><span class="stat-label stat-label-row"><span>' + t('hud.score') + '</span>' +
+        '<span class="stat-total">' + t('hud.total') + '<b class="num" data-k="total"></b></span></span>' +
         '<span class="stat-value"><b class="num score-now" data-k="score"></b><small>/ <span data-k="target"></span></small></span>' +
         '<div class="meter" data-k="meter" role="progressbar" aria-label="' + t('hud.meter') + '" aria-valuemin="0"><i data-k="bar"></i></div></div>' +
         '<div class="stat stat-moves"><span class="stat-label">' + t('hud.moves') + '</span><span class="stat-value num" data-k="moves"></span></div>';
@@ -3061,6 +3081,7 @@ dialog.sheet::before {
       var pct = Math.min(100, Math.round(100 * game.levelScore / game.target));
       setText('level', game.level);
       setText('score', game.levelScore, true);
+      setText('total', game.total + game.levelScore, true);   // 整局的总分：前面各关的得分加上这一关的
       setText('target', game.target);
       setText('moves', game.movesLeft);
       hudRefs.moves.classList.toggle('low', game.movesLeft <= 3);
@@ -3434,7 +3455,7 @@ dialog.sheet::before {
     }
     moveMult = mult;
     stopSpeed();
-    await finishMove(act);
+    await finishMove(act, [a, b]);
   }
 
   async function activateAt(cell) {
@@ -3447,9 +3468,9 @@ dialog.sheet::before {
     await finishMove([o]);
   }
 
-  async function finishMove(act) {
+  async function finishMove(act, moved) {
     said = [];
-    var res = await C.resolve(state, { fire: act }, hooks);
+    var res = await C.resolve(state, { fire: act, moved: moved || null }, hooks);
     liveEl.textContent = (said.length ? said.join(L().listJoin) + t('say.sep') : '') + t('say.score', res.score);
     await afterMove(res, false);
   }
@@ -3527,20 +3548,19 @@ dialog.sheet::before {
   }
 
   function levelClear() {
-    var bonus = game.movesLeft * MOVE_BONUS;
-    var lvl = game.level, ls = game.levelScore, total = game.total + ls + bonus, quick = game.speedBonus || 0;
+    var left = game.movesLeft;   // 剩下的步数全部带到下一关
+    var lvl = game.level, ls = game.levelScore, total = game.total + ls, quick = game.speedBonus || 0;
     sfx('win');
     say('hu');
     saveBest(total, lvl);
-    newSolo(lvl + 1, total, C.topUpItems(game.items));   // 下一关先在后面摆好（道具带过去，锤子和骰子各补一个），弹窗只是报个喜
+    newSolo(lvl + 1, total, C.topUpItems(game.items), left);   // 下一关先在后面摆好（道具带过去，锤子和骰子各补一个），弹窗只是报个喜
     busy = false;
     showResult(t('res.level', lvl), t('res.clear'),
       '<ul class="tally">' +
       '<li><span>' + t('res.levelScore') + '</span><span>' + ls + '</span></li>' +
       (quick ? '<li class="sub"><span>' + t('res.speed') + '</span><span>' + quick + '</span></li>' : '') +
-      '<li><span>' + t('res.movesBonus', bonus / MOVE_BONUS, MOVE_BONUS) + '</span><span>+' + bonus + '</span></li>' +
       '<li class="total"><span>' + t('res.total') + '</span><span>' + total + '</span></li>' +
-      '</ul><p>' + t('res.next', targetFor(lvl + 1)) + '</p>',
+      '</ul><p>' + (left > 0 ? t('res.carry', left, SOLO_MOVES + left) : t('res.noCarry', SOLO_MOVES)) + ' ' + t('res.next', targetFor(lvl + 1)) + '</p>',
       t('res.goNext', lvl + 1), 'win');
   }
 
